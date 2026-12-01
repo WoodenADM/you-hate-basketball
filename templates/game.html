@@ -1,0 +1,554 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Game Box Score | You Hate Basketball</title>
+    <link rel="icon"
+      type="image/png"
+      href="{{ url_for('static', filename='images/favicon.png') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='game.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <nav class="navbar">
+
+            <img src="{{ url_for('static', filename='images/logo.png') }}"
+                 alt="You Hate Basketball"
+                 class="logo">
+
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/players">Players</a></li>
+                <li><a href="/search">Search</a></li>
+                <li><a href="{{ url_for('compare') }}">Compare</a></li>
+                <li><a href="/about">About</a></li>
+            </ul>
+
+        </nav>
+    </header>
+
+    <main class="game-page">
+
+        <a href="/" class="game-back">
+            ‹ Back to Scoreboard
+        </a>
+
+        <section id="gameHeader" class="game-header">
+            Loading matchup...
+        </section>
+
+        <div id="gameContent" aria-live="polite"></div>
+
+        <p id="gameUpdate" class="game-update"></p>
+
+    </main>
+
+    <script>
+
+       const gameId = "{{ game_id }}";
+
+        const header = document.getElementById("gameHeader");
+        const content = document.getElementById("gameContent");
+        const update = document.getElementById("gameUpdate");
+
+        let loading = false;
+        let completed = false;
+
+        function esc(value) {
+            return String(value ?? "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+        function number(value) {
+            return value == null ? "—" : esc(value);
+        }
+
+        function percent(value) {
+            if (value == null) return "—";
+
+            return (Number(value) * 100).toFixed(1) + "%";
+        }
+
+        function minutes(value) {
+            const match = String(value || "").match(
+                /PT(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?/
+            );
+
+            if (!match) return esc(value || "—");
+
+            const mins = Number(match[1] || 0);
+            const secs = Math.floor(Number(match[2] || 0));
+
+            return `${mins}:${String(secs).padStart(2, "0")}`;
+        }
+
+        function shooting(made, attempted) {
+            if (made == null || attempted == null) {
+                return "—";
+            }
+
+            return `${esc(made)}-${esc(attempted)}`;
+        }
+
+        function logo(team) {
+            const id = Number(team.teamId);
+
+            if (!Number.isInteger(id) || id <= 0) {
+                return "";
+            }
+
+            return `
+                <img
+                    src="https://cdn.nba.com/logos/nba/${id}/global/L/logo.svg"
+                    alt="${esc(team.teamName)}">
+            `;
+        }
+
+        function fullTeam(team) {
+            return `${team.teamCity || ""} ${team.teamName || ""}`.trim();
+        }
+
+        function record(team) {
+            if (team.wins == null || team.losses == null) {
+                return "";
+            }
+
+            return `${team.wins}-${team.losses}`;
+        }
+
+        function renderHeader(game) {
+            const away = game.awayTeam || {};
+            const home = game.homeTeam || {};
+
+            const started = Number(game.gameStatus) > 1;
+
+            const date = new Date(
+                game.gameTimeUTC || game.gameTimeLocal || ""
+            );
+
+            const dateText = Number.isNaN(date.getTime())
+                ? ""
+                : date.toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric"
+                });
+
+            const awayScore = started ? number(away.score) : "—";
+            const homeScore = started ? number(home.score) : "—";
+
+            header.innerHTML = `
+                <div class="game-date">
+                    ${esc(dateText)}
+                </div>
+
+                <div class="game-matchup">
+
+                    <div class="game-team">
+                        ${logo(away)}
+                        <h2>${esc(fullTeam(away))}</h2>
+                        <span>${esc(record(away))}</span>
+                    </div>
+
+                    <div class="game-center">
+
+                        <div class="game-main-score">
+                            ${awayScore} – ${homeScore}
+                        </div>
+
+                        <div class="game-status">
+                            ${esc(game.gameStatusText || "Scheduled")}
+                        </div>
+
+                    </div>
+
+                    <div class="game-team">
+                        ${logo(home)}
+                        <h2>${esc(fullTeam(home))}</h2>
+                        <span>${esc(record(home))}</span>
+                    </div>
+
+                </div>
+
+                ${started ? quarterTable(away, home) : ""}
+            `;
+        }
+
+        function quarterTable(away, home) {
+            const periods = Math.max(
+                4,
+                (away.periods || []).length,
+                (home.periods || []).length
+            );
+
+            let headings = "";
+
+            for (let i = 1; i <= periods; i++) {
+                headings += `
+                    <th>${i <= 4 ? "Q" + i : "OT" + (i - 4)}</th>
+                `;
+            }
+
+            function row(team) {
+                let cells = "";
+
+                for (let i = 1; i <= periods; i++) {
+                    const period = (team.periods || []).find(
+                        p => Number(p.period) === i
+                    );
+
+                    cells += `<td>${number(period?.score)}</td>`;
+                }
+
+                return `
+                    <tr>
+                        <td>${esc(team.teamTricode)}</td>
+                        ${cells}
+                        <td><strong>${number(team.score)}</strong></td>
+                    </tr>
+                `;
+            }
+
+            return `
+                <div class="game-quarter-wrapper">
+                    <table class="game-quarter-table">
+                        <thead>
+                            <tr>
+                                <th>Team</th>
+                                ${headings}
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${row(away)}
+                            ${row(home)}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function playerRow(player) {
+            const stats = player.statistics || {};
+
+            const name = player.name ||
+                `${player.firstName || ""} ${player.familyName || ""}`;
+
+            const id = Number(player.personId);
+
+            const headshot = Number.isInteger(id) && id > 0
+                ? `
+                    <img class="game-player-headshot"
+                         src="https://cdn.nba.com/headshots/nba/latest/1040x760/${id}.png"
+                         alt=""
+                         loading="lazy">
+                `
+                : "";
+
+            const played = String(player.played) === "1";
+
+            if (!played) {
+                return `
+                    <tr class="game-inactive-player">
+                        <td>
+                            <div class="game-player-name">
+                                ${headshot}
+                                ${esc(name)}
+                            </div>
+                        </td>
+                        <td colspan="18">
+                            ${esc(
+                                player.notPlayingReason ||
+                                "Did not play"
+                            )}
+                        </td>
+                    </tr>
+                `;
+            }
+
+            return `
+                <tr>
+                    <td>
+                        <div class="game-player-name">
+                            ${headshot}
+                            <span>${esc(name)}</span>
+                        </div>
+                    </td>
+                    <td>${minutes(stats.minutes)}</td>
+                    <td class="game-points">${number(stats.points)}</td>
+                    <td>${number(stats.reboundsTotal)}</td>
+                    <td>${number(stats.assists)}</td>
+                    <td>${number(stats.steals)}</td>
+                    <td>${number(stats.blocks)}</td>
+                    <td>${number(stats.turnovers)}</td>
+                    <td>${shooting(stats.fieldGoalsMade, stats.fieldGoalsAttempted)}</td>
+                    <td>${percent(stats.fieldGoalsPercentage)}</td>
+                    <td>${shooting(stats.threePointersMade, stats.threePointersAttempted)}</td>
+                    <td>${percent(stats.threePointersPercentage)}</td>
+                    <td>${shooting(stats.freeThrowsMade, stats.freeThrowsAttempted)}</td>
+                    <td>${percent(stats.freeThrowsPercentage)}</td>
+                    <td>${number(stats.reboundsOffensive)}</td>
+                    <td>${number(stats.reboundsDefensive)}</td>
+                    <td>${number(stats.foulsPersonal)}</td>
+                    <td>${number(stats.plusMinusPoints)}</td>
+                </tr>
+            `;
+        }
+
+        function teamTable(team) {
+            const players = team.players || [];
+
+            const starters = players.filter(
+                p => String(p.starter) === "1"
+            );
+
+            const bench = players.filter(
+                p => String(p.starter) !== "1"
+            );
+
+            return `
+                <section class="game-team-section">
+
+                    <div class="game-team-heading">
+                        ${logo(team)}
+                        <h3>${esc(fullTeam(team))}</h3>
+                    </div>
+
+                    <div class="game-table-wrapper">
+
+                        <table class="game-box-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Player</th>
+                                    <th>MIN</th>
+                                    <th>PTS</th>
+                                    <th>REB</th>
+                                    <th>AST</th>
+                                    <th>STL</th>
+                                    <th>BLK</th>
+                                    <th>TO</th>
+                                    <th>FG</th>
+                                    <th>FG%</th>
+                                    <th>3PT</th>
+                                    <th>3PT%</th>
+                                    <th>FT</th>
+                                    <th>FT%</th>
+                                    <th>OREB</th>
+                                    <th>DREB</th>
+                                    <th>PF</th>
+                                    <th>+/-</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <tr class="game-group-row">
+                                    <td colspan="18">Starters</td>
+                                </tr>
+
+                                ${starters.map(playerRow).join("")}
+
+                                <tr class="game-group-row">
+                                    <td colspan="18">Bench</td>
+                                </tr>
+
+                                ${bench.map(playerRow).join("")}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+            `;
+        }
+
+        function comparison(away, home) {
+            const a = away.statistics || {};
+            const h = home.statistics || {};
+
+            const metrics = [
+                ["Field Goal %", "fieldGoalsPercentage", true],
+                ["Three-Point %", "threePointersPercentage", true],
+                ["Free Throw %", "freeThrowsPercentage", true],
+                ["Rebounds", "reboundsTotal", false],
+                ["Assists", "assists", false],
+                ["Steals", "steals", false],
+                ["Blocks", "blocks", false],
+                ["Turnovers", "turnoversTotal", false],
+                ["Points in the Paint", "pointsInThePaint", false],
+                ["Bench Points", "benchPoints", false]
+            ];
+
+            const rows = metrics.map(([label, key, pct]) => {
+                const av = a[key];
+                const hv = h[key];
+
+                const max = Math.max(
+                    Number(av) || 0,
+                    Number(hv) || 0
+                );
+
+                const aw = max > 0 && av != null
+                    ? Number(av) / max * 100 : 0;
+
+                const hw = max > 0 && hv != null
+                    ? Number(hv) / max * 100 : 0;
+
+                return `
+                    <div class="game-comparison-row">
+
+                        <div class="game-comparison-labels">
+                            <strong>${pct ? percent(av) : number(av)}</strong>
+                            <span>${label}</span>
+                            <strong>${pct ? percent(hv) : number(hv)}</strong>
+                        </div>
+
+                        <div class="game-comparison-bars">
+
+                            <div class="game-bar-track left">
+                                <div class="game-bar away"
+                                     style="width:${aw}%"></div>
+                            </div>
+
+                            <div class="game-bar-track">
+                                <div class="game-bar home"
+                                     style="width:${hw}%"></div>
+                            </div>
+
+                        </div>
+
+                    </div>
+                `;
+            }).join("");
+
+            return `
+                <h2 class="game-section-title">
+                    Team Comparison
+                </h2>
+
+                <section class="game-comparison">
+
+                    <div class="game-comparison-teams">
+
+                        <div>
+                            ${logo(away)}
+                            ${esc(away.teamTricode)}
+                        </div>
+
+                        <div>
+                            ${logo(home)}
+                            ${esc(home.teamTricode)}
+                        </div>
+
+                    </div>
+
+                    ${rows}
+
+                </section>
+            `;
+        }
+
+        function renderGame(game) {
+            renderHeader(game);
+
+            completed = Number(game.gameStatus) === 3;
+
+            if (Number(game.gameStatus) <= 1) {
+                content.innerHTML = `
+                    <div class="game-message">
+                        Player statistics will appear once the game begins.
+                    </div>
+                `;
+                return;
+            }
+
+            const away = game.awayTeam || {};
+            const home = game.homeTeam || {};
+
+            content.innerHTML = `
+                <h2 class="game-section-title">Box Score</h2>
+
+                ${teamTable(away)}
+                ${teamTable(home)}
+                ${comparison(away, home)}
+            `;
+        }
+
+        async function loadGame() {
+            if (loading || completed) return;
+
+            loading = true;
+
+            try {
+                const response = await fetch(
+                    `/api/home/game/${gameId}`,
+                    { cache: "no-store" }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.error || "Game unavailable."
+                    );
+                }
+
+                renderGame(data);
+
+                update.textContent =
+                    "Updated " + new Date().toLocaleTimeString();
+
+            } catch (error) {
+
+                if (!header.querySelector(".game-matchup")) {
+                    header.textContent =
+                        "Game data is temporarily unavailable.";
+
+                    content.innerHTML = `
+                        <div class="game-message">
+                            The box score may not be available yet.
+                            Please check again closer to game time.
+                        </div>
+                    `;
+                }
+
+                update.textContent = error.message;
+
+            } finally {
+                loading = false;
+            }
+        }
+
+        loadGame();
+
+        setInterval(() => {
+            if (!document.hidden) {
+                loadGame();
+            }
+        }, 30000);
+
+       </script>
+
+    <script src="{{ url_for('static', filename='game_enhancements.js') }}"></script>
+
+</body>
+</html>
+

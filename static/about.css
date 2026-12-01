@@ -1,0 +1,838 @@
+
+/* ========================================
+   YOU HATE BASKETBALL
+   ABOUT PAGE
+======================================== */
+
+.about-page {
+
+    --about-cream: #F5F0E6;
+    --about-black: #171717;
+    --about-orange: #E85D04;
+    --about-orange-light: #FF751F;
+    --about-border: #D8D2C7;
+    --about-muted: #666666;
+
+    width: 100%;
+    max-width: 1450px;
+
+    margin: 0 auto;
+    padding: 30px 25px 60px;
+
+    color: var(--about-black);
+    background: var(--about-cream);
+
+    box-sizing: border-box;
+
+    display: flex;
+    flex-direction: column;
+    gap: 38px;
+
+}
+
+.about-page *,
+.about-footer * {
+
+    box-sizing: border-box;
+
+}
+
+.about-page section {
+
+    margin: 0;
+
+}
+
+.about-page a {
+
+    text-decoration: none;
+
+}
+
+.about-page a:focus-visible,
+.about-footer a:focus-visible {
+
+    outline: 3px solid #FF751F;
+    outline-offset: 4px;
+
+}
+
+
+/* ========================================
+   ABOUT HERO
+======================================== */
+
+.about-hero {
+
+    background: #171717;
+
+    border-left: 6px solid #E85D04;
+    border-radius: 5px;
+
+    padding: 45px;
+
+    color: #FFFFFF;
+
+}
+
+.about-hero h1 {
+
+    color: #FFFFFF;
+
+    font-size: clamp(30px, 4vw, 48px);
+    font-weight: 800;
+
+    line-height: 1.2;
+
+    text-align: left;
+
+    margin: 0 0 18px;
+
+}
+
+.about-hero > p {
+
+    color: #CCCCCC;
+
+    font-size: 16px;
+    line-height: 1.8;
+
+    max-width: 850px;
+
+    text-align: left;
+
+    margin: 0;
+
+}
+
+.about-hero-credit {
+
+    border-top: 1px solid #444444;
+
+    padding-top: 22px;
+    margin-top: 28px;
+
+    font-size: 14px;
+
+    color: #CCCCCC;
+
+}
+
+.about-hero-credit strong {
+
+    color: #FFFFFF;
+    font-weight: 800;
+
+}
+
+
+/* ========================================
+   SECTION HEADINGS
+======================================== */
+
+.about-section-title {
+
+    color: #171717;
+
+    font-size: 27px;
+    font-weight: 800;
+
+    line-height: 1.3;
+
+    text-align: left;
+
+    margin: 0 0 20px;
+
+}
+
+
+/* ========================================
+   WEBSITE FEATURES
+======================================== */
+
+.about-feature-grid {
+
+    display: grid;
+
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    gap: 20px;
+
+}
+
+.about-feature-card {
+
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+    min-height: 225px;
+
+    padding: 28px;
+
+    background: #FFFFFF;
+
+    border: 1px solid #D8D2C7;
+    border-radius: 5px;
+
+    color: #171717;
+
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+
+}
+
+.about-feature-card:hover {
+
+    transform: translateY(-4px);
+
+    border-color: #E85D04;
+
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+
+}
+
+.about-feature-icon {
+
+    display: flex;
+
+    align-items: center;
+    justify-content: flex-start;
+
+    color: #E85D04;
+
+    margin-bottom: 20px;
+
+}
+
+.about-feature-icon svg {
+
+    width: 36px;
+    height: 36px;
+
+}
+
+.about-feature-card h3 {
+
+    color: #171717;
+
+    font-size: 23px;
+    font-weight: 800;
+
+    text-align: left;
+
+    margin: 0 0 12px;
+
+}
+
+.about-feature-card p {
+
+    color: #666666;
+
+    font-size: 15px;
+    line-height: 1.7;
+
+    text-align: left;
+
+    margin: 0 0 25px;
+
+}
+
+.about-feature-link {
+
+    color: #BD4800;
+
+    font-size: 13px;
+    font-weight: 800;
+
+    margin-top: auto;
+
+}
+
+
+/* ========================================
+   ABOUT THE CREATOR
+======================================== */
+
+.about-creator {
+
+    background: #FFFFFF;
+
+    border: 1px solid #D8D2C7;
+    border-radius: 5px;
+
+    padding: 35px;
+
+}
+
+.about-creator-profile {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 24px;
+
+    margin: 25px 0;
+
+}
+
+.about-creator-avatar {
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    width: 95px;
+    height: 95px;
+
+    flex-shrink: 0;
+
+    background: #171717;
+
+    border-radius: 5px;
+
+    color: #FF751F;
+
+    font-size: 36px;
+    font-weight: 900;
+
+}
+
+.about-creator-info {
+
+    display: flex;
+    flex-direction: column;
+
+    align-items: flex-start;
+
+    gap: 6px;
+
+}
+
+.about-creator-info h3 {
+
+    color: #171717;
+
+    font-size: 28px;
+    font-weight: 800;
+
+    text-align: left;
+
+    margin: 0;
+
+}
+
+.about-creator-role {
+
+    color: #BD4800;
+
+    font-size: 15px;
+    font-weight: 700;
+
+}
+
+.about-creator-field {
+
+    color: #777777;
+
+    font-size: 13px;
+
+}
+
+.about-creator-description {
+
+    border-top: 1px solid #E5E0D7;
+
+    padding-top: 22px;
+
+}
+
+.about-creator-description p {
+
+    color: #444444;
+
+    font-size: 15px;
+    line-height: 1.8;
+
+    text-align: left;
+
+    margin: 0 0 12px;
+
+}
+
+.about-creator-description p:last-child {
+
+    margin-bottom: 0;
+
+}
+
+
+/* ========================================
+   TECHNOLOGY
+======================================== */
+
+.about-technology {
+
+    background: #FFFFFF;
+
+    border: 1px solid #D8D2C7;
+    border-radius: 5px;
+
+    padding: 28px;
+
+}
+
+.about-technology > p {
+
+    color: #666666;
+
+    font-size: 15px;
+    line-height: 1.7;
+
+    text-align: left;
+
+    margin: 0 0 20px;
+
+}
+
+.about-tech-list {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 12px;
+
+}
+
+.about-tech-list span,
+.about-tech-list a {
+
+    display: inline-flex;
+
+    align-items: center;
+    justify-content: center;
+
+    background: #F5F0E6;
+
+    border: 1px solid #D8D2C7;
+    border-radius: 4px;
+
+    padding: 11px 17px;
+
+    color: #171717;
+
+    font-size: 13px;
+    font-weight: 700;
+
+}
+
+.about-tech-list a {
+
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease;
+
+}
+
+.about-tech-list a:hover {
+
+    color: #BD4800;
+    border-color: #E85D04;
+
+}
+
+
+/* ========================================
+   CORE PRINCIPLES
+======================================== */
+
+.about-principles {
+
+    background: #171717;
+
+    border-radius: 5px;
+
+    padding: 40px 45px;
+
+}
+
+.about-principles > h2 {
+
+    color: #FFFFFF;
+
+    font-size: 28px;
+    font-weight: 800;
+
+    text-align: left;
+
+    margin: 0 0 25px;
+
+}
+
+.about-principle-list {
+
+    border-top: 1px solid #444444;
+
+}
+
+.about-principle {
+
+    padding: 22px 0;
+
+    border-bottom: 1px solid #383838;
+
+}
+
+.about-principle h3 {
+
+    color: #FFFFFF;
+
+    font-size: 29px;
+    font-weight: 800;
+
+    line-height: 1.3;
+
+    text-align: left;
+
+    margin: 0 0 7px;
+
+}
+
+.about-principle h3 span {
+
+    color: #FF751F;
+
+}
+
+.about-principle p {
+
+    color: #BBBBBB;
+
+    font-size: 15px;
+    line-height: 1.7;
+
+    text-align: left;
+
+    margin: 0;
+
+}
+
+
+/* ========================================
+   QUOTE
+======================================== */
+
+.about-quote {
+
+    color: #CCCCCC;
+
+    font-family: Georgia, "Times New Roman", serif;
+
+    font-size: 18px;
+    font-weight: 400;
+    font-style: italic;
+
+    line-height: 1.8;
+
+    text-align: center;
+
+    padding: 30px 15px 5px;
+
+    margin: 0;
+
+    border: none;
+
+    background: transparent;
+
+}
+
+
+/* ========================================
+   WEBSITE INFORMATION
+======================================== */
+
+.about-disclaimer {
+
+    padding: 5px 0 0;
+
+}
+
+.about-disclaimer h2 {
+
+    color: #171717;
+
+    font-size: 18px;
+    font-weight: 800;
+
+    text-align: left;
+
+    margin: 0 0 12px;
+
+}
+
+.about-disclaimer p {
+
+    color: #666666;
+
+    font-size: 13px;
+    line-height: 1.8;
+
+    text-align: left;
+
+    margin: 0 0 8px;
+
+}
+
+
+/* ========================================
+   FOOTER
+======================================== */
+
+.about-footer {
+
+    width: 100%;
+
+    background: #171717;
+
+    border-top: 3px solid #E85D04;
+
+    padding: 35px 25px;
+
+    color: #FFFFFF;
+
+}
+
+.about-footer-content {
+
+    display: flex;
+    flex-direction: column;
+
+    align-items: center;
+
+    max-width: 1450px;
+
+    margin: 0 auto;
+
+    text-align: center;
+
+}
+
+.about-footer-logo {
+
+    display: block;
+
+    width: 110px;
+    height: auto;
+
+    object-fit: contain;
+
+    margin: 0 0 18px;
+
+}
+
+.about-footer-content h2 {
+
+    color: #FFFFFF;
+
+    font-size: 17px;
+    font-weight: 800;
+
+    letter-spacing: 1px;
+
+    margin: 0 0 22px;
+
+}
+
+.about-footer-links {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 25px;
+
+}
+
+.about-footer-links a {
+
+    color: #BBBBBB;
+
+    font-size: 13px;
+
+    text-decoration: none;
+
+    transition: color 0.2s ease;
+
+}
+
+.about-footer-links a:hover {
+
+    color: #FF751F;
+
+}
+
+.about-footer-divider {
+
+    width: 100%;
+    max-width: 650px;
+
+    height: 1px;
+
+    background: #383838;
+
+    margin: 25px 0;
+
+}
+
+.about-footer-credit {
+
+    color: #CCCCCC;
+
+    font-size: 13px;
+
+    margin: 0 0 10px;
+
+}
+
+.about-footer-credit strong {
+
+    color: #FFFFFF;
+
+}
+
+.about-footer-copyright {
+
+    color: #999999;
+
+    font-size: 12px;
+
+    margin: 0;
+
+}
+
+
+/* ========================================
+   BASIC RESPONSIVE FALLBACK
+======================================== */
+
+@media (max-width: 850px) {
+
+    .about-page {
+
+        gap: 28px;
+
+    }
+
+    .about-feature-grid {
+
+        gap: 12px;
+
+    }
+
+    .about-feature-card {
+
+        padding: 20px;
+
+    }
+
+    .about-hero,
+    .about-principles {
+
+        padding: 30px;
+
+    }
+
+}
+
+@media (max-width: 650px) {
+
+    .about-page {
+
+        padding: 20px 15px 35px;
+
+    }
+
+    .about-feature-grid {
+
+        grid-template-columns: 1fr;
+
+    }
+
+    .about-feature-card {
+
+        min-height: 0;
+
+    }
+
+    .about-hero,
+    .about-creator,
+    .about-technology,
+    .about-principles {
+
+        padding: 24px;
+
+    }
+
+    .about-creator-avatar {
+
+        width: 65px;
+        height: 65px;
+
+        font-size: 26px;
+
+    }
+
+    .about-creator-profile {
+
+        gap: 15px;
+
+    }
+
+    .about-creator-info h3 {
+
+        font-size: 23px;
+
+    }
+
+    .about-principle h3 {
+
+        font-size: 25px;
+
+    }
+
+    .about-quote {
+
+        font-size: 16px;
+
+    }
+
+}
+
+
+/* ========================================
+   REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .about-page *,
+    .about-footer * {
+
+        transition: none !important;
+        animation: none !important;
+
+    }
+
+    .about-feature-card:hover {
+
+        transform: none;
+
+    }
+
+}

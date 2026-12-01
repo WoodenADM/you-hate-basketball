@@ -1,0 +1,408 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Compare Players | YOU HATE BASKETBALL</title>
+    <link rel="icon"
+      type="image/png"
+      href="{{ url_for('static', filename='images/favicon.png') }}">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+
+    <header>
+
+    <nav class="navbar">
+
+        <img
+            src="{{ url_for('static', filename='images/logo.png') }}"
+            alt="You Hate Basketball"
+            class="logo">
+
+        <ul class="nav-links">
+
+            <li><a href="/">Home</a></li>
+
+            <li><a href="/players">Players</a></li>
+
+            <li><a href="/search">Search</a></li>
+
+            <li>
+                <a href="{{ url_for('compare') }}"
+                   class="active">Compare</a>
+            </li>
+
+            <li><a href="/about">About</a></li>
+
+        </ul>
+
+    </nav>
+
+</header>
+
+    <main class="compare-page">
+
+        <h1>Compare Players</h1>
+
+        <div class="compare-grid">
+
+            <!-- Player 1 -->
+
+            <section class="compare-panel">
+
+                <h2>Player 1</h2>
+
+                <div class="compare-search">
+                    <input
+                        type="text"
+                        id="player1Input"
+                        placeholder="Search for a player..."
+                        autocomplete="off"
+                    >
+
+                    <button id="player1Search">Search</button>
+                </div>
+
+                <div id="player1Results" class="compare-search-results"></div>
+
+                
+<div id="player1Card" class="compare-player-card">
+
+    <div class="broadcast-placeholder">
+
+        <div class="placeholder-text">
+            <span>PLAYER 1</span>
+            <h3>SELECT A<br>PLAYER</h3>
+            <p>Search to get started</p>
+        </div>
+
+        <div class="placeholder-silhouette">
+            <svg viewBox="0 0 160 200">
+                <circle cx="80" cy="48" r="35"/>
+                <path d="M0 200 V160 Q0 94 80 94 Q160 94 160 160 V200 Z"/>
+            </svg>
+        </div>
+
+    </div>
+
+</div>
+
+
+                <div class="compare-options">
+
+                    <label for="player1Season">Season</label>
+
+                    <select id="player1Season">
+                        <option value="career">Career</option>
+                    </select>
+
+                    <label for="player1Type">Competition</label>
+
+                    <select id="player1Type">
+                        <option value="Regular Season">Regular Season</option>
+                        <option value="Playoffs">Playoffs</option>
+                    </select>
+
+                </div>
+
+            </section>
+
+            <!-- Player 2 -->
+
+            <section class="compare-panel">
+
+                <h2>Player 2</h2>
+
+                <div class="compare-search">
+                    <input
+                        type="text"
+                        id="player2Input"
+                        placeholder="Search for a player..."
+                        autocomplete="off"
+                    >
+
+                    <button id="player2Search">Search</button>
+                </div>
+
+                <div id="player2Results" class="compare-search-results"></div>
+
+                
+<div id="player2Card" class="compare-player-card">
+
+    <div class="broadcast-placeholder">
+
+        <div class="placeholder-text">
+            <span>PLAYER 2</span>
+            <h3>SELECT A<br>PLAYER</h3>
+            <p>Search to get started</p>
+        </div>
+
+        <div class="placeholder-silhouette">
+            <svg viewBox="0 0 160 200">
+                <circle cx="80" cy="48" r="35"/>
+                <path d="M0 200 V160 Q0 94 80 94 Q160 94 160 160 V200 Z"/>
+            </svg>
+        </div>
+
+    </div>
+
+</div>
+
+
+                <div class="compare-options">
+
+                    <label for="player2Season">Season</label>
+
+                    <select id="player2Season">
+                        <option value="career">Career</option>
+                    </select>
+
+                    <label for="player2Type">Competition</label>
+
+                    <select id="player2Type">
+                        <option value="Regular Season">Regular Season</option>
+                        <option value="Playoffs">Playoffs</option>
+                    </select>
+
+                </div>
+
+            </section>
+
+        </div>
+
+        <button id="compareButton" class="compare-submit">
+    COMPARE PLAYERS
+</button>
+
+<!-- COMPARISON STAT MODE -->
+
+<div class="comparison-mode-toggle">
+
+    <button
+        type="button"
+        id="compareAveragesButton"
+        class="comparison-stat-mode-button active">
+        Per Game Averages
+    </button>
+
+    <button
+        type="button"
+        id="compareTotalsButton"
+        class="comparison-stat-mode-button">
+        Totals
+    </button>
+
+</div>
+
+<section id="comparisonResults" class="comparison-results">
+
+            <h2>Comparison Results</h2>
+
+            <p>Select two players to begin comparing statistics.</p>
+
+        </section>
+
+    </main>
+
+<!-- PLAYER COMPARISON DASHBOARD -->
+
+<section class="career-dashboard comparison-dashboard"
+         id="comparisonDashboard" hidden>
+
+    <div class="dashboard-header">
+
+        <div>
+            <p class="dashboard-eyebrow">
+                YOU HATE BASKETBALL / ANALYTICS
+            </p>
+
+            <h2>PLAYER COMPARISON</h2>
+
+            <p class="dashboard-subtitle"
+               id="comparisonDashboardSubtitle">
+                Career Performance
+            </p>
+        </div>
+
+    </div>
+
+    <!-- PLAYER HEADSHOTS -->
+
+    <div class="comparison-players-header">
+
+        <div class="comparison-player-one">
+
+            <img id="graphPlayerOneImage"
+                 alt="Player 1">
+
+            <h3 id="graphPlayerOneName">
+                Player 1
+            </h3>
+
+            <strong id="graphPlayerOneValue">
+                —
+            </strong>
+
+            <p id="graphPlayerOneLabel">
+                Points
+            </p>
+
+        </div>
+
+        <div class="comparison-versus">
+            VS
+        </div>
+
+        <div class="comparison-player-two">
+
+            <img id="graphPlayerTwoImage"
+                 alt="Player 2">
+
+            <h3 id="graphPlayerTwoName">
+                Player 2
+            </h3>
+
+            <strong id="graphPlayerTwoValue">
+                —
+            </strong>
+
+            <p id="graphPlayerTwoLabel">
+                Points
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- CLICKABLE STAT CARDS -->
+
+    <div class="dashboard-stat-grid"
+         id="comparisonGraphCards">
+    </div>
+
+    <!-- GRAPH BREAKDOWN -->
+
+    <div class="dashboard-breakdown">
+
+        <div class="breakdown-header">
+
+            <div>
+
+                <h3 id="comparisonGraphTitle">
+                    Points Comparison
+                </h3>
+
+                <p>Compare player performance</p>
+
+            </div>
+
+            <div class="graph-toggle">
+
+                <button type="button"
+                        id="compareLineButton"
+                        class="graph-toggle-button active">
+                    Line
+                </button>
+
+                <button type="button"
+                        id="compareBarButton"
+                        class="graph-toggle-button">
+                    Bar
+                </button>
+
+            </div>
+
+        </div>
+
+        <!-- COMPARISON MODES -->
+
+        <div class="comparison-mode-controls">
+
+            <button type="button"
+                    class="comparison-mode-button active"
+                    data-mode="career_year">
+                Career Year
+            </button>
+
+            <button type="button"
+                    class="comparison-mode-button"
+                    data-mode="season">
+                NBA Season
+            </button>
+
+            <button type="button"
+                    class="comparison-mode-button"
+                    data-mode="age">
+                Player Age
+            </button>
+
+            <button type="button"
+                    class="comparison-mode-button"
+                    data-mode="averages">
+                Career Averages
+            </button>
+
+        </div>
+
+        <!-- MAIN COMPARISON GRAPH -->
+
+        <div class="main-chart-container
+                    comparison-chart-container">
+
+            <canvas id="comparisonMainChart"></canvas>
+
+        </div>
+
+        <!-- PLAYER LEGEND -->
+
+        <div class="comparison-graph-legend">
+
+            <div class="comparison-legend-one">
+                <span></span>
+                <strong id="comparisonLegendOne">
+                    Player 1
+                </strong>
+            </div>
+
+            <div class="comparison-legend-two">
+                <span></span>
+                <strong id="comparisonLegendTwo">
+                    Player 2
+                </strong>
+            </div>
+
+        </div>
+
+        <!-- STATISTICAL DIFFERENCE -->
+
+        <div class="dashboard-season-details">
+
+            <h3>Statistical Difference</h3>
+
+            <strong id="comparisonDifference">
+                —
+            </strong>
+
+            <p id="comparisonDifferenceDescription">
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- END PLAYER COMPARISON DASHBOARD -->
+
+    <script src="{{ url_for('static', filename='compare.js') }}"></script>
+
+</body>
+
+</html>

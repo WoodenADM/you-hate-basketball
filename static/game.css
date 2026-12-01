@@ -1,0 +1,424 @@
+
+/* =========================================
+   INDIVIDUAL GAME PAGE
+========================================= */
+
+.game-page {
+    --game-black: #171717;
+    --game-orange: #E85D04;
+    --game-cream: #F5F0E6;
+
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 30px;
+    text-align: left;
+    color: var(--game-black);
+}
+
+.game-page * {
+    box-sizing: border-box;
+}
+
+.game-back {
+    display: inline-block;
+    color: var(--game-orange);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 22px;
+}
+
+.game-back:hover {
+    text-decoration: underline;
+}
+
+
+/* =========================================
+   MATCHUP HEADER
+========================================= */
+
+.game-header {
+    background: var(--game-black);
+    color: white;
+    padding: 35px;
+    border-radius: 6px;
+}
+
+.game-date {
+    text-align: center;
+    color: #BBBBBB;
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+.game-matchup {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: center;
+    gap: 20px;
+}
+
+.game-team {
+    text-align: center;
+}
+
+.game-team img {
+    width: 170px;
+    max-width: 100%;
+    height: 150px;
+    object-fit: contain;
+}
+
+.game-team h2 {
+    color: white;
+    font-size: 23px;
+    margin: 15px 0 8px;
+    text-align: center;
+}
+
+.game-team span {
+    color: #AAAAAA;
+    font-size: 14px;
+}
+
+.game-center {
+    text-align: center;
+}
+
+.game-main-score {
+    color: white;
+    font-size: clamp(28px, 4vw, 65px);
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.game-status {
+    color: var(--game-orange);
+    font-size: 15px;
+    font-weight: 700;
+    margin-top: 12px;
+}
+
+
+/* =========================================
+   QUARTER SCORES
+========================================= */
+
+.game-quarter-wrapper {
+    overflow-x: auto;
+    margin-top: 30px;
+    border-top: 1px solid #444444;
+    padding-top: 20px;
+}
+
+.game-quarter-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: white;
+    background: transparent;
+}
+
+.game-quarter-table th,
+.game-quarter-table td {
+    background: transparent;
+    color: white;
+    text-align: center;
+    padding: 12px;
+    border: none;
+}
+
+.game-quarter-table th {
+    color: #AAAAAA;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+
+.game-quarter-table td {
+    font-size: 15px;
+    border-top: 1px solid #333333;
+}
+
+.game-quarter-table td:first-child,
+.game-quarter-table th:first-child {
+    text-align: left;
+}
+
+
+/* =========================================
+   BOX SCORE TABLES
+========================================= */
+
+.game-section-title {
+    color: var(--game-black);
+    font-size: 29px;
+    text-align: left;
+    margin: 35px 0 20px;
+}
+
+.game-team-section {
+    margin-bottom: 30px;
+    background: white;
+    border: 1px solid #DEDAD2;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.game-team-heading {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px 20px;
+    background: var(--game-black);
+    color: white;
+}
+
+.game-team-heading img {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+}
+
+.game-team-heading h3 {
+    color: white;
+    font-size: 20px;
+    margin: 0;
+}
+
+.game-table-wrapper {
+    overflow-x: auto;
+}
+
+.game-box-table {
+    width: 100%;
+    min-width: 1250px;
+    border-collapse: collapse;
+    background: white;
+}
+
+.game-box-table th,
+.game-box-table td {
+    padding: 12px 9px;
+    text-align: center;
+    white-space: nowrap;
+    font-size: 13px;
+    border-bottom: 1px solid #E8E8E8;
+}
+
+.game-box-table th {
+    background: #E8DFCF;
+    color: var(--game-black);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.game-box-table td {
+    color: var(--game-black);
+    background: white;
+}
+
+.game-box-table td:first-child,
+.game-box-table th:first-child {
+    text-align: left;
+    padding-left: 16px;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+}
+
+.game-box-table tbody tr:hover td {
+    background: #F5F0E6;
+}
+
+.game-box-table .game-points {
+    color: var(--game-orange);
+    font-weight: 800;
+}
+
+.game-player-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 170px;
+    font-weight: 600;
+}
+
+.game-player-headshot {
+    width: 42px;
+    height: 32px;
+    object-fit: contain;
+}
+
+.game-box-table .game-group-row td {
+    background: #F0EBE1;
+    font-weight: 800;
+    font-size: 12px;
+    color: #555555;
+    text-transform: uppercase;
+}
+
+.game-box-table .game-inactive-player td {
+    color: #999999;
+    font-size: 12px;
+}
+
+
+/* =========================================
+   TEAM COMPARISON
+========================================= */
+
+.game-comparison {
+    background: var(--game-black);
+    color: white;
+    border-radius: 6px;
+    padding: 30px;
+}
+
+.game-comparison-teams {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 25px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #444444;
+}
+
+.game-comparison-teams > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.game-comparison-teams img {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+}
+
+.game-comparison-row {
+    margin-bottom: 24px;
+}
+
+.game-comparison-labels {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    align-items: center;
+    margin-bottom: 9px;
+}
+
+.game-comparison-labels strong {
+    font-size: 18px;
+    color: white;
+}
+
+.game-comparison-labels strong:last-child {
+    text-align: right;
+}
+
+.game-comparison-labels span {
+    text-align: center;
+    color: #CCCCCC;
+    font-size: 13px;
+}
+
+.game-comparison-bars {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.game-bar-track {
+    display: flex;
+    height: 9px;
+    background: #3A3A3A;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.game-bar-track.left {
+    justify-content: flex-end;
+}
+
+.game-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s ease;
+}
+
+.game-bar.away {
+    background: var(--game-orange);
+}
+
+.game-bar.home {
+    background: #DDDDDD;
+}
+
+.game-message {
+    padding: 35px;
+    margin: 25px 0;
+    background: white;
+    border: 1px solid #DEDAD2;
+    border-radius: 5px;
+    color: #777777;
+    text-align: center;
+}
+
+.game-update {
+    color: #777777;
+    text-align: center;
+    font-size: 12px;
+    margin: 25px 0;
+}
+
+
+/* =========================================
+   MOBILE RESPONSIVENESS
+========================================= */
+
+@media (max-width: 750px) {
+
+    .game-page {
+        padding: 15px;
+    }
+
+    .game-header {
+        padding: 20px 12px;
+    }
+
+    .game-matchup {
+        gap: 8px;
+    }
+
+    .game-team img {
+        width: 85px;
+        height: 85px;
+    }
+
+    .game-team h2 {
+        font-size: 14px;
+    }
+
+    .game-main-score {
+        font-size: 26px;
+    }
+
+    .game-status {
+        font-size: 12px;
+    }
+
+    .game-quarter-table td,
+    .game-quarter-table th {
+        padding: 9px 5px;
+        font-size: 12px;
+    }
+
+    .game-section-title {
+        font-size: 24px;
+    }
+
+    .game-comparison {
+        padding: 20px 15px;
+    }
+
+}

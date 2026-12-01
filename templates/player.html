@@ -1,0 +1,1371 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Player Profile | YOU HATE BASKETBALL</title>
+    <link rel="icon"
+      type="image/png"
+      href="{{ url_for('static', filename='images/favicon.png') }}">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='player-carousel.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+
+    <!-- STATISTIC FORMATTERS -->
+
+    {% macro format_stat(value) -%}
+    {%- if value is undefined or value is none or value != value -%}
+        —
+    {%- else -%}
+        {{ "%.1f"|format(value) }}
+    {%- endif -%}
+{%- endmacro %}
+
+    {% macro format_integer(value) -%}
+        {%- if value is undefined or value is none or value != value -%}
+            —
+        {%- else -%}
+            {{ value|int }}
+        {%- endif -%}
+    {%- endmacro %}
+
+    {% macro format_pct(value, multiplier=100) -%}
+        {%- if value is undefined or value is none or value != value -%}
+            —
+        {%- else -%}
+            {{ "%.1f"|format(value * multiplier) }}%
+        {%- endif -%}
+    {%- endmacro %}
+
+
+    <!-- NAVIGATION -->
+
+    <header>
+        <nav class="navbar">
+
+            <img src="{{ url_for('static', filename='images/logo.png') }}"
+                 alt="You Hate Basketball Logo"
+                 class="logo">
+
+           <ul class="nav-links">
+    <li><a href="/">Home</a></li>
+    <li><a href="/players">Players</a></li>
+    <li><a href="/search">Search</a></li>
+    <li><a href="{{ url_for('compare') }}">Compare</a></li>
+    <li><a href="/about">About</a></li>
+</ul>
+
+        </nav>
+    </header>
+
+    <main>
+
+        <!-- PLAYER BROADCAST PROFILE -->
+
+        {% set team_logos = {
+            'ATL': 1610612737,
+            'BOS': 1610612738,
+            'CLE': 1610612739,
+            'NOP': 1610612740,
+            'CHI': 1610612741,
+            'DAL': 1610612742,
+            'DEN': 1610612743,
+            'GSW': 1610612744,
+            'HOU': 1610612745,
+            'LAC': 1610612746,
+            'LAL': 1610612747,
+            'MIA': 1610612748,
+            'MIL': 1610612749,
+            'MIN': 1610612750,
+            'BKN': 1610612751,
+            'NYK': 1610612752,
+            'ORL': 1610612753,
+            'IND': 1610612754,
+            'PHI': 1610612755,
+            'PHX': 1610612756,
+            'POR': 1610612757,
+            'SAC': 1610612758,
+            'SAS': 1610612759,
+            'OKC': 1610612760,
+            'TOR': 1610612761,
+            'UTA': 1610612762,
+            'MEM': 1610612763,
+            'WAS': 1610612764,
+            'DET': 1610612765,
+            'CHA': 1610612766
+        } %}
+
+        {% set positions = {
+            'G': 'Guard',
+            'F': 'Forward',
+            'C': 'Center',
+            'G-F': 'Guard / Forward',
+            'F-G': 'Forward / Guard',
+            'F-C': 'Forward / Center',
+            'C-F': 'Center / Forward',
+            'PG': 'Point Guard',
+            'SG': 'Shooting Guard',
+            'SF': 'Small Forward',
+            'PF': 'Power Forward'
+        } %}
+
+        
+<!-- TEAM ROSTER CAROUSEL -->
+
+<div class="roster-carousel"
+     id="rosterCarousel"
+     data-player-id="{{ nba_id or '' }}"
+     data-season="{{ season }}"
+     data-season-type="{{ season_type }}">
+
+    <script type="application/json" id="rosterTeamData">
+        {{ selected_season_teams|tojson }}
+    </script>
+
+    <!-- PREVIOUS TEAMMATE -->
+
+    <button class="roster-preview roster-previous"
+            id="rosterPrevious"
+            type="button"
+            aria-label="Previous teammate"
+            disabled>
+
+        <div class="roster-preview-photo">
+
+            <img id="rosterPreviousPhoto"
+                 alt=""
+                 hidden>
+
+            <span class="roster-photo-fallback">
+                ?
+            </span>
+
+        </div>
+
+        <span class="roster-direction">
+            PREVIOUS
+        </span>
+
+        <strong class="roster-player-name"
+                id="rosterPreviousName">
+            —
+        </strong>
+
+        <span class="roster-arrow">
+            &#8592;
+        </span>
+
+    </button>
+
+    <!-- CURRENT PLAYER -->
+
+    <div class="broadcast-profile"
+         id="rosterCurrentProfile">
+
+
+            <div class="broadcast-header">
+
+                {% if selected_season_teams|length == 1 and selected_season_teams[0].logo %}
+
+    <img
+        class="broadcast-team-logo"
+        src="{{ selected_season_teams[0].logo }}"
+        alt=""
+        onerror="this.hidden=true;"
+    >
+
+{% endif %}
+
+                <div class="broadcast-info">
+
+                    <p class="broadcast-team">
+
+    {% if selected_season_teams %}
+
+        {{ selected_season_teams|map(attribute="name")|join(" / ") }}
+
+    {% else %}
+
+        Team unavailable
+
+    {% endif %}
+
+</p>
+
+                    <h1 class="broadcast-name">
+                        {{ player.first_name }}<br>
+                        {{ player.last_name }}
+                    </h1>
+
+                    <div class="broadcast-jersey">
+                        #{{ player.jersey_number if player.jersey_number is not none and player.jersey_number != '' else '—' }}
+                    </div>
+
+                    <p class="broadcast-position">
+                        {{ positions.get(player.position, player.position or 'N/A') }}
+                    </p>
+
+                </div>
+
+                <div class="broadcast-photo">
+
+                    {% if headshot %}
+
+                    <img
+                        src="{{ headshot }}"
+                        alt="{{ player.first_name }} {{ player.last_name }}"
+                        onerror="this.hidden=true; this.nextElementSibling.hidden=false;"
+                    >
+
+                    <span hidden>Photo Unavailable</span>
+
+                    {% else %}
+
+                    <span>Photo Unavailable</span>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <div class="broadcast-details">
+
+                <div>
+                    <span>Height</span>
+                    <strong>{{ player.height or 'N/A' }}</strong>
+                </div>
+
+                <div>
+                    <span>Weight</span>
+                    <strong>{{ player.weight ~ ' lbs' if player.weight else 'N/A' }}</strong>
+                </div>
+
+                <div>
+                    <span>Age</span>
+                    <strong>{{ age|default('N/A', true) }}</strong>
+                </div>
+
+                <div>
+                    <span>Country</span>
+                    <strong>{{ player.country or 'N/A' }}</strong>
+                </div>
+
+                <div>
+                    <span>College</span>
+                    <strong>{{ player.college or 'N/A' }}</strong>
+                </div>
+
+                <div>
+                    <span>Draft Year</span>
+                    <strong>{{ player.draft_year or 'N/A' }}</strong>
+                </div>
+
+                <div>
+                    <span>Draft Round</span>
+                    <strong>{{ player.draft_round or 'N/A' }}</strong>
+                </div>
+
+                <div>
+                    <span>Draft Pick</span>
+                    <strong>{{ player.draft_number or 'N/A' }}</strong>
+                </div>
+
+            </div>
+
+        </div>
+
+
+    <!-- NEXT TEAMMATE -->
+
+    <button class="roster-preview roster-next"
+            id="rosterNext"
+            type="button"
+            aria-label="Next teammate"
+            disabled>
+
+        <div class="roster-preview-photo">
+
+            <img id="rosterNextPhoto"
+                 alt=""
+                 hidden>
+
+            <span class="roster-photo-fallback">
+                ?
+            </span>
+
+        </div>
+
+        <span class="roster-direction">
+            NEXT
+        </span>
+
+        <strong class="roster-player-name"
+                id="rosterNextName">
+            —
+        </strong>
+
+        <span class="roster-arrow">
+            &#8594;
+        </span>
+
+    </button>
+
+</div>
+
+<!-- ROSTER INFORMATION -->
+
+<div class="roster-controls"
+     id="rosterControls">
+
+    <div class="roster-team-selector"
+         id="rosterTeamSelector"
+         hidden>
+
+        <label for="rosterTeam">
+            Select Roster:
+        </label>
+
+        <select id="rosterTeam"></select>
+
+    </div>
+
+    <div class="roster-caption"
+         id="rosterCaption">
+        Loading team roster...
+    </div>
+
+    <div class="roster-pagination"
+         id="rosterPagination">
+    </div>
+
+    <div class="roster-status"
+         id="rosterStatus"
+         role="status"
+         aria-live="polite">
+    </div>
+
+</div>
+
+
+<!-- SEASON AND COMPETITION SELECTORS -->
+
+<div class="player-profile stats-profile">
+
+    <form method="GET" class="season-form">
+
+        <label for="season">Select Season:</label>
+
+        <select
+            id="season"
+            name="season"
+            onchange="this.form.submit()">
+
+            {% for available_season in seasons %}
+
+                <option value="{{ available_season }}"
+                    {% if available_season == season %}selected{% endif %}>
+
+                    {{ available_season }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <label for="season_type">Season Type:</label>
+
+        <select
+            id="season_type"
+            name="season_type"
+            onchange="this.form.submit()">
+
+            <option value="Regular Season"
+                {% if season_type == "Regular Season" %}selected{% endif %}>
+
+                Regular Season
+
+            </option>
+
+            <option value="Playoffs"
+                {% if season_type == "Playoffs" %}selected{% endif %}>
+
+                Playoffs
+
+            </option>
+
+        </select>
+
+    </form>
+
+</div>
+
+        <!-- SEASON AVERAGES -->
+
+        {% if averages and games %}
+
+        {% set total_fgm = averages.FGM_TOTAL %}
+{% set total_fga = averages.FGA_TOTAL %}
+
+{% set total_fg3m = averages.FG3M_TOTAL %}
+{% set total_fg3a = averages.FG3A_TOTAL %}
+
+{% set total_ftm = averages.FTM_TOTAL %}
+{% set total_fta = averages.FTA_TOTAL %}
+
+{% set total_games = averages.GP %}
+
+        <div class="player-profile averages-profile">
+
+            <h2>Season Averages — {{ season }} {{ season_type }}</h2>
+
+            <h3 class="stat-category">General</h3>
+
+            <div class="averages-grid">
+
+                <div class="average-card">
+                    <h3>{{ format_integer(averages.GP) }}</h3>
+                    <p>Games Played</p>
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_stat(averages.MPG) }}</h3>
+                    <p>Minutes Per Game</p>
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_stat(averages.PPG) }}</h3>
+                    <p>Points Per Game</p>
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_stat(averages.RPG) }}</h3>
+                    <p>Rebounds Per Game</p>
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_stat(averages.APG) }}</h3>
+                    <p>Assists Per Game</p>
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_stat(averages.TPG) }}</h3>
+                    <p>Turnovers Per Game</p>
+                </div>
+
+            </div>
+
+
+            <!-- SHOOTING AVERAGES -->
+
+            <h3 class="stat-category">Shooting</h3>
+
+            <div class="averages-grid">
+
+                <div class="average-card">
+
+                    <h3>
+                        {{ format_stat(averages.FGM) }}/{{ format_stat(averages.FGA) }}
+                    </h3>
+
+                    <p>Field Goals Made/Attempted Per Game</p>
+
+                   
+
+                </div>
+
+                <div class="average-card">
+
+                    <h3>
+                        {{ format_stat(averages.FG3M) }}/{{ format_stat(averages.FG3A) }}
+                    </h3>
+
+                    <p>Three-Pointers Made/Attempted Per Game</p>
+
+                    
+
+                </div>
+
+                <div class="average-card">
+
+                    <h3>
+                        {{ format_stat(averages.FTM) }}/{{ format_stat(averages.FTA) }}
+                    </h3>
+
+                    <p>Free Throws Made/Attempted Per Game</p>
+
+                   
+
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_pct(averages.FG_PCT, 1) }}</h3>
+                    <p>Field Goal %</p>
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_pct(averages.FG3_PCT, 1) }}</h3>
+                    <p>Three-Point %</p>
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_pct(averages.FT_PCT, 1) }}</h3>
+                    <p>Free Throw %</p>
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_pct(averages.EFG_PCT, 1) }}</h3>
+                    <p>Effective Field Goal %</p>
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_pct(averages.TS_PCT, 1) }}</h3>
+                    <p>True Shooting %</p>
+                </div>
+
+            </div>
+
+
+            <!-- DEFENSE AND OTHER AVERAGES -->
+
+            <h3 class="stat-category">Defense &amp; Other</h3>
+
+            <div class="averages-grid">
+
+                <div class="average-card">
+                    <h3>{{ format_stat(averages.ORPG) }}</h3>
+                    <p>Offensive Rebounds Per Game</p>
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_stat(averages.DRPG) }}</h3>
+                    <p>Defensive Rebounds Per Game</p>
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_stat(averages.SPG) }}</h3>
+                    <p>Steals Per Game</p>
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_stat(averages.BPG) }}</h3>
+                    <p>Blocks Per Game</p>
+                </div>
+
+                <div class="average-card">
+                    <h3>{{ format_stat(averages.PFPG) }}</h3>
+                    <p>Personal Fouls Per Game</p>
+                </div>
+
+                <div class="average-card">
+
+                    <h3>
+                        {% if averages.PLUS_MINUS is defined and averages.PLUS_MINUS is not none and averages.PLUS_MINUS == averages.PLUS_MINUS %}
+                            {{ "%+.1f"|format(averages.PLUS_MINUS) }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </h3>
+
+                    <p>Average Plus/Minus</p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endif %}
+
+
+<!-- SEASON TOTALS -->
+
+{% if averages and games %}
+
+<div class="player-profile stats-profile">
+
+    <details class="totals-section">
+
+        <summary>
+            Season Totals — {{ season }} {{ season_type }}
+        </summary>
+
+        <h3 class="stat-category">General</h3>
+
+        <div class="averages-grid">
+
+            {% for key, label in [
+                ('MIN', 'Total Minutes'),
+                ('PTS', 'Total Points'),
+                ('REB', 'Total Rebounds'),
+                ('AST', 'Total Assists'),
+                ('TOV', 'Total Turnovers')
+            ] %}
+
+            <div class="average-card">
+                <h3>{{ format_integer(averages[key ~ '_TOTAL']) }}</h3>
+                <p>{{ label }}</p>
+            </div>
+
+            {% endfor %}
+
+            <div class="average-card">
+                <h3>{{ format_integer(averages.GP) }}</h3>
+                <p>Total Games Played</p>
+            </div>
+
+        </div>
+
+        <h3 class="stat-category">Shooting</h3>
+
+        <div class="averages-grid">
+
+            <div class="average-card">
+                <h3>
+                    {{ format_integer(averages.FGM_TOTAL) }}/{{ format_integer(averages.FGA_TOTAL) }}
+                </h3>
+                <p>Total Field Goals Made/Attempted</p>
+            </div>
+
+            <div class="average-card">
+                <h3>
+                    {{ format_integer(averages.FG3M_TOTAL) }}/{{ format_integer(averages.FG3A_TOTAL) }}
+                </h3>
+                <p>Total Three-Pointers Made/Attempted</p>
+            </div>
+
+            <div class="average-card">
+                <h3>
+                    {{ format_integer(averages.FTM_TOTAL) }}/{{ format_integer(averages.FTA_TOTAL) }}
+                </h3>
+                <p>Total Free Throws Made/Attempted</p>
+            </div>
+
+        </div>
+
+        <h3 class="stat-category">Defense &amp; Other</h3>
+
+        <div class="averages-grid">
+
+            {% for key, label in [
+                ('OREB', 'Total Offensive Rebounds'),
+                ('DREB', 'Total Defensive Rebounds'),
+                ('STL', 'Total Steals'),
+                ('BLK', 'Total Blocks'),
+                ('PF', 'Total Personal Fouls'),
+                ('PLUS_MINUS', 'Total Plus/Minus')
+            ] %}
+
+            <div class="average-card">
+                <h3>{{ format_integer(averages[key ~ '_TOTAL']) }}</h3>
+                <p>{{ label }}</p>
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </details>
+
+</div>
+
+{% endif %}
+
+        <!-- CAREER AVERAGES -->
+
+        {% if career_averages %}
+
+        <div class="player-profile stats-profile">
+
+            <h2>Career Averages — {{ season_type }}</h2>
+
+            <div class="career-average-grid">
+
+                <div class="career-stat">
+                    <span>Games Played</span>
+                    <strong>{{ format_integer(career_averages.GP) }}</strong>
+                </div>
+
+                <div class="career-stat">
+                    <span>Minutes</span>
+                    <strong>{{ format_stat(career_averages.MIN) }}</strong>
+                </div>
+
+                <div class="career-stat">
+                    <span>Points</span>
+                    <strong>{{ format_stat(career_averages.PTS) }}</strong>
+                </div>
+
+                <div class="career-stat">
+                    <span>Rebounds</span>
+                    <strong>{{ format_stat(career_averages.REB) }}</strong>
+                </div>
+
+                <div class="career-stat">
+                    <span>Assists</span>
+                    <strong>{{ format_stat(career_averages.AST) }}</strong>
+                </div>
+
+                <div class="career-stat">
+                    <span>Steals</span>
+                    <strong>{{ format_stat(career_averages.STL) }}</strong>
+                </div>
+
+                <div class="career-stat">
+                    <span>Blocks</span>
+                    <strong>{{ format_stat(career_averages.BLK) }}</strong>
+                </div>
+
+                <div class="career-stat">
+                    <span>Turnovers</span>
+                    <strong>{{ format_stat(career_averages.TOV) }}</strong>
+                </div>
+
+                <div class="career-stat">
+                    <span>FG%</span>
+                    <strong>{{ format_pct(career_averages.FG_PCT) }}</strong>
+                </div>
+
+                <div class="career-stat">
+                    <span>3P%</span>
+                    <strong>{{ format_pct(career_averages.FG3_PCT) }}</strong>
+                </div>
+
+                <div class="career-stat">
+                    <span>FT%</span>
+                    <strong>{{ format_pct(career_averages.FT_PCT) }}</strong>
+                </div>
+
+            </div>
+
+
+            
+
+        </div>
+
+        {% endif %}
+
+
+<!-- CAREER TOTALS -->
+
+{% if career_averages %}
+
+<div class="player-profile stats-profile">
+
+    <details class="totals-section">
+
+        <summary>
+            Career Totals — {{ season_type }}
+        </summary>
+
+        <h3 class="stat-category">General</h3>
+
+        <div class="averages-grid">
+
+            {% for key, label in [
+                ('GP', 'Total Games Played'),
+                ('MIN_TOTAL', 'Total Minutes'),
+                ('PTS_TOTAL', 'Total Points'),
+                ('REB_TOTAL', 'Total Rebounds'),
+                ('AST_TOTAL', 'Total Assists'),
+                ('TOV_TOTAL', 'Total Turnovers')
+            ] %}
+
+            <div class="average-card">
+                <h3>{{ format_integer(career_averages[key]) }}</h3>
+                <p>{{ label }}</p>
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        <h3 class="stat-category">Shooting</h3>
+
+        <div class="averages-grid">
+
+            <div class="average-card">
+                <h3>
+                    {{ format_integer(career_averages.FGM_TOTAL) }}/{{ format_integer(career_averages.FGA_TOTAL) }}
+                </h3>
+                <p>Total Field Goals Made/Attempted</p>
+            </div>
+
+            <div class="average-card">
+                <h3>
+                    {{ format_integer(career_averages.FG3M_TOTAL) }}/{{ format_integer(career_averages.FG3A_TOTAL) }}
+                </h3>
+                <p>Total Three-Pointers Made/Attempted</p>
+            </div>
+
+            <div class="average-card">
+                <h3>
+                    {{ format_integer(career_averages.FTM_TOTAL) }}/{{ format_integer(career_averages.FTA_TOTAL) }}
+                </h3>
+                <p>Total Free Throws Made/Attempted</p>
+            </div>
+
+        </div>
+
+        <h3 class="stat-category">Defense &amp; Other</h3>
+
+        <div class="averages-grid">
+
+            {% for key, label in [
+                ('OREB_TOTAL', 'Total Offensive Rebounds'),
+                ('DREB_TOTAL', 'Total Defensive Rebounds'),
+                ('STL_TOTAL', 'Total Steals'),
+                ('BLK_TOTAL', 'Total Blocks'),
+                ('PF_TOTAL', 'Total Personal Fouls')
+            ] %}
+
+            <div class="average-card">
+                <h3>{{ format_integer(career_averages[key]) }}</h3>
+                <p>{{ label }}</p>
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </details>
+
+</div>
+
+{% endif %}
+
+        <!-- CAREER PERFORMANCE DASHBOARD -->
+
+        {% if chart_data %}
+
+        <section class="career-dashboard" id="careerDashboard">
+
+            <div class="dashboard-header">
+
+                <div>
+
+                    <p class="dashboard-eyebrow">
+                        YOU HATE BASKETBALL / ANALYTICS
+                    </p>
+
+                    <h2>CAREER PERFORMANCE</h2>
+
+                    <p class="dashboard-subtitle">
+                        {{ player.first_name }}
+                        {{ player.last_name }} · {{ season_type }}
+                    </p>
+
+                </div>
+
+                {% if headshot %}
+
+                <img
+                    src="{{ headshot }}"
+                    class="dashboard-headshot"
+                    alt="{{ player.first_name }} {{ player.last_name }}"
+                    onerror="this.hidden=true;"
+                >
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- CLICKABLE STATISTIC CARDS -->
+
+            <div class="dashboard-stat-grid"
+                 id="dashboardStatCards">
+            </div>
+
+
+            <!-- EXPANDED GRAPH -->
+
+            <div class="dashboard-breakdown"
+                 id="dashboardBreakdown">
+
+                <div class="breakdown-header">
+
+                    <div>
+
+                        <h3 id="breakdownTitle">
+                            Points Breakdown
+                        </h3>
+
+                        <p>Season-by-season performance</p>
+
+                    </div>
+
+                    <div class="graph-toggle">
+
+                        <button
+                            type="button"
+                            id="lineGraphButton"
+                            class="graph-toggle-button active">
+                            Line
+                        </button>
+
+                        <button
+                            type="button"
+                            id="barGraphButton"
+                            class="graph-toggle-button">
+                            Bar
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- GRAPH SUMMARY -->
+
+                <div class="breakdown-summary">
+
+                    <div class="breakdown-stat">
+
+                        <span>Peak Season</span>
+
+                        <strong id="peakValue">—</strong>
+
+                        <small id="peakSeason">—</small>
+
+                    </div>
+
+                    <div class="breakdown-stat">
+
+                        <span>Selected Season</span>
+
+                        <strong id="selectedValue">—</strong>
+
+                        <small id="selectedSeason">—</small>
+
+                    </div>
+
+                    <div class="breakdown-stat">
+
+                        <span>Season Change</span>
+
+                        <strong id="seasonChange">—</strong>
+
+                        <small>vs. prior season</small>
+
+                    </div>
+
+                </div>
+
+
+                <!-- MAIN GRAPH -->
+
+                <div class="main-chart-container">
+
+                    <canvas id="careerMainChart"></canvas>
+
+                </div>
+
+
+                <!-- SEASON SLIDER -->
+
+                <div class="season-explorer">
+
+                    <div class="season-explorer-header">
+
+                        <span>Explore Season</span>
+
+                        <strong id="explorerSeason">—</strong>
+
+                    </div>
+
+                    <input
+                        type="range"
+                        id="careerSeasonSlider"
+                        min="0"
+                        max="0"
+                        value="0"
+                        step="1"
+                        aria-label="Explore career season"
+                    >
+
+                </div>
+
+
+                <!-- SEASON DETAILS -->
+
+                <div class="dashboard-season-details">
+
+                    <div class="season-details-header">
+
+                        <h3>Season Details</h3>
+
+                        <span id="detailsSeason">—</span>
+
+                    </div>
+
+                    <div class="season-details-team"
+                         id="detailsTeam">
+                    </div>
+
+                    <div class="season-details-grid"
+                         id="seasonDetailsGrid">
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <script type="application/json" id="careerChartData">
+            {{ chart_data | tojson }}
+        </script>
+
+        {% endif %}
+
+
+        <!-- SEASON-BY-SEASON STATISTICS -->
+
+        {% if career_seasons %}
+
+        <div class="player-profile stats-profile">
+
+            <h2>Season-by-Season Statistics — {{ season_type }}</h2>
+
+            <div class="table-container">
+
+                <table class="stats-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Season</th>
+                            <th>Team</th>
+                            <th>Age</th>
+                            <th>GP</th>
+                            <th>GS</th>
+                            <th>MPG</th>
+                            <th>PPG</th>
+                            <th>RPG</th>
+                            <th>ORPG</th>
+                            <th>DRPG</th>
+                            <th>APG</th>
+                            <th>SPG</th>
+                            <th>BPG</th>
+                            <th>FGM</th>
+                            <th>FGA</th>
+                            <th>FG%</th>
+                            <th>3PM</th>
+                            <th>3PA</th>
+                            <th>3P%</th>
+                            <th>FTM</th>
+                            <th>FTA</th>
+                            <th>FT%</th>
+                            <th>TOV</th>
+                            <th>PF</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for row in career_seasons %}
+
+                        <tr class="{{ 'career-combined-row' if row.TEAM_ABBREVIATION == 'TOT' else '' }}">
+
+                            <td>{{ row.SEASON_ID }}</td>
+
+                            <td>
+
+                                <div class="career-team">
+
+                                    {% if row.TEAM_ABBREVIATION != 'TOT' %}
+
+                                        {% if row.HISTORICAL_LOGO %}
+
+                                        <img
+                                            src="{{ url_for('static', filename=row.HISTORICAL_LOGO) }}"
+                                            alt="{{ row.HISTORICAL_TEAM_NAME }}"
+                                            class="career-team-logo"
+                                            onerror="this.hidden=true;"
+                                        >
+
+                                        {% elif row.TEAM_ID and row.TEAM_ID > 0 %}
+
+                                        <img
+                                            src="https://cdn.nba.com/logos/nba/{{ row.TEAM_ID }}/primary/L/logo.svg"
+                                            alt=""
+                                            class="career-team-logo"
+                                            onerror="this.hidden=true;"
+                                        >
+
+                                        {% endif %}
+
+                                    {% endif %}
+
+                                    <span title="{{ row.HISTORICAL_TEAM_NAME }}">
+
+                                        {% if row.TEAM_ABBREVIATION == 'TOT' %}
+
+                                            Combined
+
+                                        {% else %}
+
+                                            {{ row.TEAM_ABBREVIATION }}
+
+                                        {% endif %}
+
+                                    </span>
+
+                                </div>
+
+                            </td>
+
+                            <td>{{ format_integer(row.PLAYER_AGE) }}</td>
+
+                            <td>{{ format_integer(row.GP) }}</td>
+
+                            <td>{{ format_integer(row.GS) }}</td>
+
+                            <td>{{ format_stat(row.MIN) }}</td>
+
+                            <td>{{ format_stat(row.PTS) }}</td>
+
+                            <td>{{ format_stat(row.REB) }}</td>
+
+                            <td>{{ format_stat(row.OREB) }}</td>
+
+                            <td>{{ format_stat(row.DREB) }}</td>
+
+                            <td>{{ format_stat(row.AST) }}</td>
+
+                            <td>{{ format_stat(row.STL) }}</td>
+
+                            <td>{{ format_stat(row.BLK) }}</td>
+
+                            <td title="Total made: {{ format_integer(row.FGM_TOTAL) }}">
+                                {{ format_stat(row.FGM) }}
+                            </td>
+
+                            <td title="Total attempted: {{ format_integer(row.FGA_TOTAL) }}">
+                                {{ format_stat(row.FGA) }}
+                            </td>
+
+                            <td>{{ format_pct(row.FG_PCT) }}</td>
+
+                            <td title="Total made: {{ format_integer(row.FG3M_TOTAL) }}">
+                                {{ format_stat(row.FG3M) }}
+                            </td>
+
+                            <td title="Total attempted: {{ format_integer(row.FG3A_TOTAL) }}">
+                                {{ format_stat(row.FG3A) }}
+                            </td>
+
+                            <td>{{ format_pct(row.FG3_PCT) }}</td>
+
+                            <td title="Total made: {{ format_integer(row.FTM_TOTAL) }}">
+                                {{ format_stat(row.FTM) }}
+                            </td>
+
+                            <td title="Total attempted: {{ format_integer(row.FTA_TOTAL) }}">
+                                {{ format_stat(row.FTA) }}
+                            </td>
+
+                            <td>{{ format_pct(row.FT_PCT) }}</td>
+
+                            <td>{{ format_stat(row.TOV) }}</td>
+
+                            <td>{{ format_stat(row.PF) }}</td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        {% else %}
+
+        <div class="player-profile stats-profile">
+
+            <h2>Career Statistics</h2>
+
+            <p>Career statistics are currently unavailable.</p>
+
+        </div>
+
+        {% endif %}
+
+
+        <!-- GAME STATISTICS -->
+
+        <div class="player-profile stats-profile">
+
+            <h2>Game Statistics — {{ season }} {{ season_type }}</h2>
+
+            
+
+
+            <!-- GAME STATISTICS TABLE -->
+
+            {% if games %}
+
+            <div class="table-container">
+
+                <table class="stats-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Date</th>
+                            <th>Matchup</th>
+                            <th>W/L</th>
+                            <th>MIN</th>
+                            <th>PTS</th>
+                            <th>REB</th>
+                            <th>OREB</th>
+                            <th>DREB</th>
+                            <th>AST</th>
+                            <th>STL</th>
+                            <th>BLK</th>
+                            <th>FGM/A</th>
+                            <th>FG%</th>
+                            <th>3PM/A</th>
+                            <th>3P%</th>
+                            <th>FTM/A</th>
+                            <th>FT%</th>
+                            <th>TOV</th>
+                            <th>PF</th>
+                            <th>+/-</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for game in games %}
+
+                        <tr>
+
+                            <td>{{ game.GAME_DATE }}</td>
+
+                            <td>{{ game.MATCHUP }}</td>
+
+                            <td class="{{ 'win' if game.WL == 'W' else 'loss' if game.WL == 'L' else '' }}">
+
+                                {{ game.WL }}
+
+                            </td>
+
+                            <td>{{ format_integer(game.MIN) }}</td>
+
+                            <td>{{ format_integer(game.PTS) }}</td>
+
+                            <td>{{ format_integer(game.REB) }}</td>
+
+                            <td>{{ format_integer(game.OREB) }}</td>
+
+                            <td>{{ format_integer(game.DREB) }}</td>
+
+                            <td>{{ format_integer(game.AST) }}</td>
+
+                            <td>{{ format_integer(game.STL) }}</td>
+
+                            <td>{{ format_integer(game.BLK) }}</td>
+
+                            <td>
+                                {{ format_integer(game.FGM) }}/{{ format_integer(game.FGA) }}
+                            </td>
+
+                            <td>
+                                {% if game.FGA is defined and game.FGA is not none and game.FGA > 0 %}
+                                    {{ format_pct(game.FG_PCT) }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ format_integer(game.FG3M) }}/{{ format_integer(game.FG3A) }}
+                            </td>
+
+                            <td>
+                                {% if game.FG3A is defined and game.FG3A is not none and game.FG3A > 0 %}
+                                    {{ format_pct(game.FG3_PCT) }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ format_integer(game.FTM) }}/{{ format_integer(game.FTA) }}
+                            </td>
+
+                            <td>
+                                {% if game.FTA is defined and game.FTA is not none and game.FTA > 0 %}
+                                    {{ format_pct(game.FT_PCT) }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>{{ format_integer(game.TOV) }}</td>
+
+                            <td>{{ format_integer(game.PF) }}</td>
+
+                            <td>
+
+                                {% if game.PLUS_MINUS is defined and game.PLUS_MINUS is not none and game.PLUS_MINUS == game.PLUS_MINUS %}
+
+                                    {{ "%+d"|format(game.PLUS_MINUS) }}
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <p>No game statistics available or statistics could not be retrieved.</p>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- BACK BUTTON -->
+
+        <a href="/" class="profile-button">Back to Search</a>
+
+    </main>
+
+    <script src="{{ url_for('static', filename='charts.js') }}"></script>
+    <script src="{{ url_for('static', filename='player-carousel.js') }}"></script>
+
+</body>
+</html>

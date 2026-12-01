@@ -1,0 +1,305 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Home | You Hate Basketball</title>
+    
+    <link rel="icon"
+      type="image/png"
+      href="{{ url_for('static', filename='images/favicon.png') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .home-ticker-team img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+        }
+
+        .home-ticker-team {
+            gap: 8px;
+        }
+
+        .home-ticker-team strong {
+            margin-left: auto;
+        }
+
+        .home-page .home-date-button:not(.active) {
+            background: transparent;
+            color: #171717;
+        }
+
+        .home-page .home-date-button.active {
+            background: #171717;
+            color: white;
+        }
+
+        .home-page .home-date-button:not(.active):hover {
+            background: #D8CFC0;
+        }
+
+        .home-page .home-date-arrow:hover {
+            background: #D8CFC0;
+            color: #171717;
+        }
+
+        .home-leader-image {
+            width: 165px;
+            height: 110px;
+        }
+
+        .home-message {
+            padding: 30px 20px;
+            text-align: center;
+            color: #777;
+            grid-column: 1 / -1;
+            font-size: 15px;
+        }
+
+        .home-ticker .home-message,
+        .home-featured .home-message {
+            color: #CCC;
+        }
+
+        .home-leader-placeholder {
+            background: #171717;
+            border-radius: 6px;
+            padding: 30px;
+            color: #CCC;
+        }
+
+        .home-leader-placeholder strong {
+            display: block;
+            color: #E85D04;
+            font-size: 38px;
+            margin: 10px 0;
+        }
+
+        .home-featured-team h1 {
+            overflow-wrap: anywhere;
+        }
+
+        .home-page [hidden] {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+
+    <header>
+        <nav class="navbar">
+
+            <img src="{{ url_for('static', filename='images/logo.png') }}"
+                 alt="You Hate Basketball Logo"
+                 class="logo">
+
+            <ul class="nav-links">
+                <li><a href="/" class="active">Home</a></li>
+                <li><a href="/players">Players</a></li>
+                <li><a href="/search">Search</a></li>
+                <li><a href="{{ url_for('compare') }}">Compare</a></li>
+                <li><a href="/about">About</a></li>
+            </ul>
+
+        </nav>
+    </header>
+
+    <!-- LIVE SCOREBOARD TICKER -->
+
+    <section class="home-ticker">
+
+        <div class="home-ticker-heading">
+
+            <span>NBA SCOREBOARD</span>
+
+            <span class="home-preview-label"
+                  id="homeTickerStatus">
+                Loading scores...
+            </span>
+
+        </div>
+
+        <div class="home-ticker-games"
+             id="homeTickerGames">
+
+            <div class="home-message">
+                Loading NBA games...
+            </div>
+
+        </div>
+
+    </section>
+
+    <main class="home-page">
+
+        <!-- FEATURED MATCHUP -->
+
+        <section class="home-featured"
+                 id="homeFeatured">
+
+            <div class="home-message">
+                Loading featured matchup...
+            </div>
+
+        </section>
+
+        <!-- NBA SCOREBOARD -->
+
+        <section class="home-section">
+
+            <div class="home-section-heading">
+                <h2>NBA Scoreboard</h2>
+            </div>
+
+            <div class="home-date-navigation"
+                 id="homeDateNavigation">
+            </div>
+
+            <div class="home-scoreboard-date">
+
+                <span id="homeSelectedDate"></span>
+
+                <span class="home-today-label"
+                      id="homeTodayLabel">
+                </span>
+
+            </div>
+
+            <div class="home-games-grid"
+                 id="homeGamesGrid"
+                 aria-live="polite">
+
+                <div class="home-message">
+                    Loading NBA games...
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- DAILY STAT LEADERS -->
+
+        <section class="home-section home-leaders-section">
+
+            <div class="home-section-heading">
+
+                <h2>Daily Stat Leaders</h2>
+
+                <span class="home-section-date"
+                      id="homeLeadersDate">
+                </span>
+
+            </div>
+
+            <div class="home-leaders-grid"
+                 id="homeLeadersGrid">
+
+                <article class="home-leader-placeholder">
+
+                    <span>Points</span>
+
+                    <strong>—</strong>
+
+                    Daily leader data coming soon.
+
+                </article>
+
+                <div class="home-other-leaders">
+
+                    {% for category in [
+                        'Rebounds',
+                        'Assists',
+                        'Blocks',
+                        'Steals',
+                        'Three-Pointers'
+                    ] %}
+
+                    <article class="home-leader-card">
+
+                        <div class="home-leader-info">
+
+                            <span class="home-leader-category">
+                                {{ category }}
+                            </span>
+
+                            <strong class="home-leader-value">
+                                —
+                            </strong>
+
+                        </div>
+
+                    </article>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ABOUT -->
+
+        <section class="home-about">
+
+            <h2>About You Hate Basketball</h2>
+
+            <p>
+                You Hate Basketball is an NBA statistics platform
+                designed to help users explore basketball history,
+                analyze player performances and compare players
+                across different eras.
+            </p>
+
+            <div class="home-about-links">
+
+                <a href="/players">Browse Players</a>
+
+                <a href="/search">Search Players</a>
+
+                <a href="{{ url_for('compare') }}">
+                    Compare Players
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+
+    <footer class="home-footer">
+
+        <img src="{{ url_for('static', filename='images/logo.png') }}"
+             alt="You Hate Basketball"
+             class="home-footer-logo">
+
+        <div class="home-footer-links">
+
+            <a href="/">Home</a>
+            <a href="/players">Players</a>
+            <a href="/search">Search</a>
+            <a href="{{ url_for('compare') }}">Compare</a>
+            <a href="/about">About</a>
+
+        </div>
+
+        <p>© 2026 You Hate Basketball</p>
+
+    </footer>
+
+    <script src="{{ url_for('static', filename='home.js') }}">
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,252 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>NBA Players | You Hate Basketball</title>
+    <link rel="icon"
+      type="image/png"
+      href="{{ url_for('static', filename='images/favicon.png') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='players.css') }}">
+
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+
+    <header>
+
+        <nav class="navbar">
+
+            <img
+                src="{{ url_for('static', filename='images/logo.png') }}"
+                alt="You Hate Basketball"
+                class="logo">
+
+            <ul class="nav-links">
+
+                <li><a href="/">Home</a></li>
+
+                <li><a href="/players" class="active">Players</a></li>
+
+                <li><a href="/search">Search</a></li>
+
+                <li><a href="{{ url_for('compare') }}">Compare</a></li>
+
+                <li><a href="/about">About</a></li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+
+    <main class="directory-page">
+
+        <!-- DIRECTORY HEADER -->
+
+        <section class="directory-hero">
+
+            <div class="directory-hero-content">
+
+                <h1>NBA Player Directory</h1>
+
+                <p>Browse players from across NBA history.</p>
+
+            </div>
+
+            <div class="directory-hero-count">
+
+                <strong id="directoryTotalCount">—</strong>
+
+                <span>NBA Players</span>
+
+            </div>
+
+        </section>
+
+
+        <!-- PLAYER STATUS FILTERS -->
+
+        <section class="directory-filters">
+
+            <button
+                type="button"
+                class="directory-filter active"
+                data-status="all"
+                aria-pressed="true">
+
+                All Players
+
+                <span id="directoryAllCount">—</span>
+
+            </button>
+
+            <button
+                type="button"
+                class="directory-filter"
+                data-status="active"
+                aria-pressed="false">
+
+                Active
+
+                <span id="directoryActiveCount">—</span>
+
+            </button>
+
+            <button
+                type="button"
+                class="directory-filter"
+                data-status="retired"
+                aria-pressed="false">
+
+                Retired
+
+                <span id="directoryRetiredCount">—</span>
+
+            </button>
+
+        </section>
+
+
+        <!-- ALPHABETICAL NAVIGATION -->
+
+        <nav
+            class="directory-alphabet"
+            id="directoryAlphabet"
+            aria-label="Filter players by last name">
+
+        </nav>
+
+
+        <!-- RESULTS AND SORTING -->
+
+        <section class="directory-toolbar">
+
+            <div class="directory-results-heading">
+
+                <h2 id="directoryHeading">All Players</h2>
+
+                <p id="directoryResultsCount">
+                    Loading players...
+                </p>
+
+            </div>
+
+            <div class="directory-sort">
+
+                <label for="directorySort">
+                    Sort by
+                </label>
+
+                <select id="directorySort">
+
+                    <option value="asc">
+                        Last Name A–Z
+                    </option>
+
+                    <option value="desc">
+                        Last Name Z–A
+                    </option>
+
+                </select>
+
+            </div>
+
+        </section>
+
+
+        <!-- PLAYER CARDS -->
+
+        <section
+            class="directory-grid"
+            id="directoryGrid"
+            aria-label="NBA players"
+            aria-busy="true">
+
+            <div class="directory-loading">
+
+    <div class="directory-spinner"></div>
+
+    <p>Loading players...</p>
+
+</div>
+        </section>
+
+
+        <!-- PAGINATION -->
+
+        <nav
+            class="directory-pagination"
+            id="directoryPagination"
+            aria-label="Player directory pages">
+
+        </nav>
+
+        <p
+            class="directory-page-info"
+            id="directoryPageInfo">
+
+        </p>
+
+        <p
+            class="directory-notice"
+            id="directoryNotice"
+            role="status">
+
+        </p>
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer class="directory-footer">
+
+        <img
+            src="{{ url_for('static', filename='images/logo.png') }}"
+            alt="You Hate Basketball">
+
+        <div class="directory-footer-links">
+
+            <a href="/">Home</a>
+
+            <a href="/players">Players</a>
+
+            <a href="/search">Search</a>
+
+            <a href="/compare">Compare</a>
+
+            <a href="/about">About</a>
+
+        </div>
+
+        <p>You Hate Basketball</p>
+
+    </footer>
+
+
+    <script id="initialDirectoryData" type="application/json">
+    {{ initial_directory | tojson }}
+</script>
+
+<script
+    src="{{ url_for('static', filename='players.js') }}">
+</script>
+
+</body>
+
+</html>

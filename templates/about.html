@@ -1,0 +1,477 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>About | You Hate Basketball</title>
+
+    <link rel="icon"
+          type="image/png"
+          href="{{ url_for('static', filename='images/favicon.png') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='about.css') }}">
+
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+
+    <header>
+
+        <nav class="navbar">
+
+            <img
+                src="{{ url_for('static', filename='images/logo.png') }}"
+                alt="You Hate Basketball Logo"
+                class="logo">
+
+            <ul class="nav-links">
+
+                <li><a href="/">Home</a></li>
+
+                <li><a href="/players">Players</a></li>
+
+                <li><a href="/search">Search</a></li>
+
+                <li>
+                    <a href="{{ url_for('compare') }}">
+                        Compare
+                    </a>
+                </li>
+
+                <li>
+                    <a href="/about" class="active">
+                        About
+                    </a>
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+
+    <main class="about-page">
+
+
+        <!-- ABOUT HERO -->
+
+        <section class="about-hero">
+
+            <h1>About You Hate Basketball</h1>
+
+            <p>
+                A website for exploring NBA statistics,
+                researching players and comparing performances
+                across seasons and eras.
+            </p>
+
+            <div class="about-hero-credit">
+
+                Created and developed by
+                <strong>Ailton Madera</strong>
+
+            </div>
+
+        </section>
+
+
+        <!-- WEBSITE FEATURES -->
+
+        <section class="about-section">
+
+            <h2 class="about-section-title">
+                Website Features
+            </h2>
+
+            <div class="about-feature-grid">
+
+
+                <!-- PLAYERS -->
+
+                <a href="/players" class="about-feature-card">
+
+                    <div class="about-feature-icon">
+
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+
+                            <circle cx="9" cy="7" r="3"/>
+
+                            <path d="M3 21v-3a6 6 0 0 1 12 0v3"/>
+
+                            <path d="M16 4a3 3 0 0 1 0 6"/>
+
+                            <path d="M21 21v-3a6 6 0 0 0-4-5.7"/>
+
+                        </svg>
+
+                    </div>
+
+                    <h3>Players</h3>
+
+                    <p>
+                        Explore current and historical NBA
+                        players from 1946 to the present.
+                    </p>
+
+                    <span class="about-feature-link">
+                        Browse Players &#8599;
+                    </span>
+
+                </a>
+
+
+                <!-- STATISTICS -->
+
+                <a href="/search" class="about-feature-card">
+
+                    <div class="about-feature-icon">
+
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+
+                            <path d="M3 3v18h18"/>
+
+                            <path d="M7 15l5-5 4 3 5-7"/>
+
+                        </svg>
+
+                    </div>
+
+                    <h3>Statistics</h3>
+
+                    <p>
+                        View career averages, season totals
+                        and individual game statistics.
+                    </p>
+
+                    <span class="about-feature-link">
+                        Explore Statistics &#8599;
+                    </span>
+
+                </a>
+
+
+                <!-- COMPARISON -->
+
+                <a href="{{ url_for('compare') }}"
+                   class="about-feature-card">
+
+                    <div class="about-feature-icon">
+
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+
+                            <path d="M3 7h18"/>
+
+                            <path d="M17 3l4 4-4 4"/>
+
+                            <path d="M21 17H3"/>
+
+                            <path d="M7 13l-4 4 4 4"/>
+
+                        </svg>
+
+                    </div>
+
+                    <h3>Comparison</h3>
+
+                    <p>
+                        Compare player performances through
+                        statistics and interactive graphs.
+                    </p>
+
+                    <span class="about-feature-link">
+                        Compare Players &#8599;
+                    </span>
+
+                </a>
+
+            </div>
+
+        </section>
+
+
+        <!-- ABOUT THE CREATOR -->
+
+        <section class="about-creator">
+
+            <h2 class="about-section-title">
+                About the Creator
+            </h2>
+
+            <div class="about-creator-profile">
+
+                <div class="about-creator-avatar">
+                    AM
+                </div>
+
+                <div class="about-creator-info">
+
+                    <h3>Ailton Madera</h3>
+
+                    <span class="about-creator-role">
+                        Creator &amp; Developer
+                    </span>
+
+                    <span class="about-creator-field">
+                        Software Engineering
+                    </span>
+
+                </div>
+
+            </div>
+
+            <div class="about-creator-description">
+
+                <p>
+                    I created You Hate Basketball as a software
+                    engineering project combining my interests
+                    in basketball, statistics and web development.
+                </p>
+
+                <p>
+                    My goal is to make NBA statistics accessible,
+                    understandable and easy to compare.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- TECHNOLOGY -->
+
+        <section class="about-section">
+
+            <h2 class="about-section-title">
+                Technology
+            </h2>
+
+            <div class="about-technology">
+
+                <p>
+                    Built using web development technologies
+                    and NBA statistical data sources.
+                </p>
+
+                <div class="about-tech-list">
+
+                    <span>HTML</span>
+
+                    <span>CSS</span>
+
+                    <span>JavaScript</span>
+
+                    <span>Python</span>
+
+                    <span>Flask</span>
+
+                    <span>SQLite</span>
+
+                    <a href="https://github.com/swar/nba_api"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        NBA API &#8599;
+                    </a>
+
+                    <a href="https://www.balldontlie.io/"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        BALLDONTLIE &#8599;
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- CORE PRINCIPLES -->
+
+        <section class="about-principles">
+
+            <h2>Core Principles</h2>
+
+            <div class="about-principle-list">
+
+
+                <article class="about-principle">
+
+                    <h3><span>H</span>istory</h3>
+
+                    <p>
+                        Preserve basketball's past.
+                    </p>
+
+                </article>
+
+
+                <article class="about-principle">
+
+                    <h3><span>A</span>uthenticity</h3>
+
+                    <p>
+                        Use reliable basketball data.
+                    </p>
+
+                </article>
+
+
+                <article class="about-principle">
+
+                    <h3><span>N</span>eutrality</h3>
+
+                    <p>
+                        Present statistics without bias.
+                    </p>
+
+                </article>
+
+
+                <article class="about-principle">
+
+                    <h3><span>N</span>uance</h3>
+
+                    <p>
+                        Consider the context behind statistics.
+                    </p>
+
+                </article>
+
+
+                <article class="about-principle">
+
+                    <h3><span>A</span>ccessibility</h3>
+
+                    <p>
+                        Make information easy to explore.
+                    </p>
+
+                </article>
+
+
+                <article class="about-principle">
+
+                    <h3><span>H</span>onesty</h3>
+
+                    <p>
+                        Present data transparently.
+                    </p>
+
+                </article>
+
+
+            </div>
+
+            <blockquote class="about-quote">
+
+                Of all the things I love, nothing compares to you.
+
+            </blockquote>
+
+        </section>
+
+
+        <!-- DISCLAIMER -->
+
+        <section class="about-disclaimer">
+
+            <h2>Website Information</h2>
+
+            <p>
+                You Hate Basketball is an independent basketball
+                analytics project and is not affiliated with,
+                endorsed by or sponsored by the NBA.
+            </p>
+
+            <p>
+                Player photographs, team names and logos belong
+                to their respective rights holders. Statistics
+                may be incomplete, delayed or unavailable.
+            </p>
+
+        </section>
+
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer class="about-footer">
+
+        <div class="about-footer-content">
+
+            <img
+                src="{{ url_for('static', filename='images/logo.png') }}"
+                alt="You Hate Basketball Logo"
+                class="about-footer-logo">
+
+            <h2>YOU HATE BASKETBALL</h2>
+
+            <div class="about-footer-links">
+
+                <a href="/">Home</a>
+
+                <a href="/players">Players</a>
+
+                <a href="/search">Search</a>
+
+                <a href="{{ url_for('compare') }}">Compare</a>
+
+                <a href="/about">About</a>
+
+            </div>
+
+            <div class="about-footer-divider"></div>
+
+            <p class="about-footer-credit">
+
+                Designed &amp; Developed by
+                <strong>Ailton Madera</strong>
+
+            </p>
+
+            <p class="about-footer-copyright">
+
+                &copy; 2026 You Hate Basketball
+
+            </p>
+
+        </div>
+
+    </footer>
+
+</body>
+
+</html>

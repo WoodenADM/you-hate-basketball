@@ -1,0 +1,1186 @@
+
+/* ========================================
+   YOU HATE BASKETBALL
+   TEAM ROSTER CAROUSEL
+======================================== */
+
+.roster-carousel {
+
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 1500px)
+        minmax(0, 1fr);
+
+    align-items: center;
+
+    gap: 20px;
+
+    width: 100%;
+    max-width: 1900px;
+
+    margin: 25px auto 0;
+
+    box-sizing: border-box;
+
+}
+
+.roster-carousel * {
+
+    box-sizing: border-box;
+
+}
+
+.roster-carousel .broadcast-profile {
+
+    width: 100%;
+
+    min-width: 0;
+
+    margin: 0;
+
+    transform-origin: center;
+
+    will-change: transform, opacity;
+
+}
+
+
+/* ========================================
+   SIDE PLAYER PREVIEWS
+======================================== */
+
+.roster-carousel .roster-preview {
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 12px;
+
+    width: 100%;
+
+    max-width: 180px;
+
+    min-width: 0;
+
+    margin: auto;
+
+    padding: 15px 0;
+
+    border: none;
+
+    background: transparent;
+
+    color: #171717;
+
+    border-radius: 0;
+
+    cursor: pointer;
+
+    opacity: 0.30;
+
+    transform: scale(0.92);
+
+    transition:
+        opacity 0.3s ease,
+        transform 0.3s ease;
+
+}
+
+.roster-carousel .roster-preview:hover,
+.roster-carousel .roster-preview:focus-visible {
+
+    background: transparent;
+
+    color: #171717;
+
+    opacity: 1;
+
+    transform: scale(1.04);
+
+}
+
+.roster-carousel .roster-preview:disabled {
+
+    opacity: 0.15;
+
+    cursor: default;
+
+    transform: none;
+
+}
+
+.roster-carousel .roster-preview:focus-visible {
+
+    outline: 2px solid #E85D04;
+
+    outline-offset: 5px;
+
+}
+
+
+/* ========================================
+   CIRCULAR TEAMMATE HEADSHOTS
+======================================== */
+
+.roster-preview-photo {
+
+    position: relative;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    width: 100%;
+
+    max-width: 125px;
+
+    aspect-ratio: 1 / 1;
+
+    overflow: hidden;
+
+    border-radius: 50%;
+
+    border: 2px solid #C9C2B7;
+
+    background: #E3DED4;
+
+    transition:
+        border-color 0.3s ease,
+        box-shadow 0.3s ease;
+
+}
+
+.roster-preview:hover .roster-preview-photo {
+
+    border-color: #E85D04;
+
+    box-shadow: 0 0 20px rgba(232, 93, 4, 0.15);
+
+}
+
+.roster-preview-photo img {
+
+    position: relative;
+
+    z-index: 1;
+
+    display: block;
+
+    width: 145%;
+
+    max-width: none;
+
+    height: 100%;
+
+    object-fit: cover;
+
+    object-position: center top;
+
+}
+
+.roster-preview-photo img[hidden] {
+
+    display: none;
+
+}
+
+.roster-photo-fallback {
+
+    position: absolute;
+
+    inset: 0;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    color: #99938A;
+
+    font-size: 36px;
+
+    font-weight: 900;
+
+}
+
+.roster-photo-fallback[hidden] {
+
+    display: none;
+
+}
+
+
+/* ========================================
+   PLAYER NAMES AND LABELS
+======================================== */
+
+.roster-direction {
+
+    font-size: 10px;
+
+    font-weight: 800;
+
+    letter-spacing: 2px;
+
+    color: #77716A;
+
+}
+
+.roster-player-name {
+
+    display: block;
+
+    max-width: 100%;
+
+    color: #171717;
+
+    font-size: 14px;
+
+    font-weight: 900;
+
+    line-height: 1.4;
+
+    text-transform: uppercase;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+/* ========================================
+   ORANGE NAVIGATION ARROWS
+======================================== */
+
+.roster-arrow {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    width: 44px;
+
+    height: 44px;
+
+    border: 2px solid #E85D04;
+
+    border-radius: 50%;
+
+    background: transparent;
+
+    color: #E85D04;
+
+    font-size: 25px;
+
+    font-weight: 400;
+
+    transition:
+        background 0.25s ease,
+        color 0.25s ease,
+        transform 0.25s ease;
+
+}
+
+.roster-preview:hover .roster-arrow {
+
+    background: #E85D04;
+
+    color: #FFFFFF;
+
+}
+
+.roster-previous:hover .roster-arrow {
+
+    transform: translateX(-3px);
+
+}
+
+.roster-next:hover .roster-arrow {
+
+    transform: translateX(3px);
+
+}
+
+
+/* ========================================
+   ROSTER CONTROLS
+======================================== */
+
+.roster-controls {
+
+    max-width: 1500px;
+
+    margin: 18px auto 30px;
+
+    padding: 0 15px;
+
+    text-align: center;
+
+}
+
+.roster-caption {
+
+    color: #BD4800;
+
+    font-size: 11px;
+
+    font-weight: 900;
+
+    letter-spacing: 2px;
+
+    text-transform: uppercase;
+
+}
+
+.roster-team-selector {
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    margin-bottom: 18px;
+
+}
+
+.roster-team-selector[hidden] {
+
+    display: none;
+
+}
+
+.roster-team-selector label {
+
+    font-size: 12px;
+
+    font-weight: 800;
+
+    text-transform: uppercase;
+
+}
+
+.roster-team-selector select {
+
+    padding: 9px 15px;
+
+    border: 1px solid #171717;
+
+    border-radius: 4px;
+
+    background: #FFFFFF;
+
+    color: #171717;
+
+    font-size: 13px;
+
+    font-weight: 700;
+
+}
+
+
+/* ========================================
+   ROSTER PAGINATION DOTS
+======================================== */
+
+.roster-pagination {
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    flex-wrap: wrap;
+
+    gap: 7px;
+
+    margin-top: 13px;
+
+}
+
+.roster-dot {
+
+    width: 6px;
+
+    height: 6px;
+
+    border-radius: 10px;
+
+    background: #CFC8BD;
+
+}
+
+.roster-dot.active {
+
+    width: 22px;
+
+    background: #E85D04;
+
+}
+
+.roster-status {
+
+    min-height: 18px;
+
+    margin-top: 10px;
+
+    color: #77716A;
+
+    font-size: 12px;
+
+    line-height: 1.5;
+
+}
+
+
+/* ========================================
+   NAVIGATION ANIMATIONS
+======================================== */
+
+@keyframes rosterExitLeft {
+
+    from {
+
+        opacity: 1;
+
+        transform: translateX(0) scale(1);
+
+    }
+
+    to {
+
+        opacity: 0;
+
+        transform: translateX(-55px) scale(0.97);
+
+    }
+
+}
+
+@keyframes rosterExitRight {
+
+    from {
+
+        opacity: 1;
+
+        transform: translateX(0) scale(1);
+
+    }
+
+    to {
+
+        opacity: 0;
+
+        transform: translateX(55px) scale(0.97);
+
+    }
+
+}
+
+@keyframes rosterEnterRight {
+
+    from {
+
+        opacity: 0;
+
+        transform: translateX(55px) scale(0.97);
+
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform: translateX(0) scale(1);
+
+    }
+
+}
+
+@keyframes rosterEnterLeft {
+
+    from {
+
+        opacity: 0;
+
+        transform: translateX(-55px) scale(0.97);
+
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform: translateX(0) scale(1);
+
+    }
+
+}
+
+.roster-exit-left {
+
+    animation:
+        rosterExitLeft 0.32s ease forwards;
+
+}
+
+.roster-exit-right {
+
+    animation:
+        rosterExitRight 0.32s ease forwards;
+
+}
+
+.roster-enter-right {
+
+    animation:
+        rosterEnterRight 0.45s
+        cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+}
+
+.roster-enter-left {
+
+    animation:
+        rosterEnterLeft 0.45s
+        cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+}
+
+
+/* ========================================
+   LOADING AND UNAVAILABLE STATES
+======================================== */
+
+.roster-carousel.is-navigating .roster-preview {
+
+    pointer-events: none;
+
+}
+
+.roster-carousel.roster-unavailable {
+
+    display: block;
+
+}
+
+.roster-carousel.roster-unavailable
+.broadcast-profile {
+
+    width: 95%;
+
+    margin: 25px auto;
+
+}
+
+.roster-carousel.roster-unavailable
+.roster-preview {
+
+    display: none;
+
+}
+
+
+/* ========================================
+   DESKTOP LAYOUT
+======================================== */
+
+@media (min-width: 1700px) {
+
+    .roster-carousel {
+
+        grid-template-columns:
+            minmax(100px, 1fr)
+            minmax(0, 1500px)
+            minmax(100px, 1fr);
+
+        gap: 25px;
+
+    }
+
+}
+
+@media (max-width: 1699px) {
+
+    .roster-carousel {
+
+        grid-template-columns:
+            110px
+            minmax(0, 1fr)
+            110px;
+
+        gap: 15px;
+
+    }
+
+    .roster-preview-photo {
+
+        max-width: 90px;
+
+    }
+
+}
+
+
+/* ========================================
+   TABLET LAYOUT
+======================================== */
+
+@media (max-width: 1000px) {
+
+    .roster-carousel {
+
+        grid-template-columns:
+            80px
+            minmax(0, 1fr)
+            80px;
+
+        gap: 10px;
+
+    }
+
+    .roster-preview-photo {
+
+        max-width: 65px;
+
+    }
+
+    .roster-player-name {
+
+        font-size: 11px;
+
+    }
+
+    .roster-direction {
+
+        font-size: 8px;
+
+        letter-spacing: 1px;
+
+    }
+
+    .roster-arrow {
+
+        width: 35px;
+
+        height: 35px;
+
+        font-size: 20px;
+
+    }
+
+}
+
+
+/* ========================================
+   MOBILE LAYOUT
+======================================== */
+
+@media (max-width: 700px) {
+
+    .roster-carousel {
+
+        grid-template-columns:
+            minmax(0, 1fr)
+            minmax(0, 1fr);
+
+        gap: 10px;
+
+        margin-top: 10px;
+
+    }
+
+    .roster-carousel .broadcast-profile {
+
+        grid-column: 1 / -1;
+
+        grid-row: 1;
+
+    }
+
+    .roster-carousel .roster-previous {
+
+        grid-column: 1;
+
+        grid-row: 2;
+
+    }
+
+    .roster-carousel .roster-next {
+
+        grid-column: 2;
+
+        grid-row: 2;
+
+    }
+
+    .roster-carousel .roster-preview {
+
+        display: grid;
+
+        grid-template-columns: 45px minmax(0, 1fr);
+
+        gap: 5px 10px;
+
+        max-width: 160px;
+
+        padding: 10px;
+
+        opacity: 0.65;
+
+    }
+
+    .roster-preview-photo {
+
+        grid-column: 1;
+
+        grid-row: 1 / 4;
+
+        width: 45px;
+
+    }
+
+    .roster-direction {
+
+        grid-column: 2;
+
+        grid-row: 1;
+
+    }
+
+    .roster-player-name {
+
+        grid-column: 2;
+
+        grid-row: 2;
+
+        font-size: 10px;
+
+    }
+
+    .roster-arrow {
+
+        grid-column: 2;
+
+        grid-row: 3;
+
+        margin: auto;
+
+        width: 28px;
+
+        height: 28px;
+
+        font-size: 17px;
+
+    }
+
+    .roster-caption {
+
+        font-size: 10px;
+
+        letter-spacing: 1px;
+
+    }
+
+}
+
+
+/* ========================================
+   ACCESSIBILITY
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .roster-carousel * {
+
+        animation: none !important;
+
+        transition: none !important;
+
+    }
+
+}
+
+/* ========================================
+   SEAMLESS CAROUSEL UPGRADE
+======================================== */
+
+.roster-carousel {
+
+    overflow: hidden;
+
+    padding: 10px 0;
+
+}
+
+.roster-carousel .broadcast-profile {
+
+    backface-visibility: hidden;
+
+    transform-origin: center;
+
+    touch-action: pan-y;
+
+    will-change: transform, opacity;
+
+}
+
+
+/* ========================================
+   IMPROVED TEAMMATE PREVIEWS
+======================================== */
+
+.roster-carousel .roster-preview {
+
+    opacity: 0.55;
+
+    transform: scale(1);
+
+    transition:
+        opacity 0.25s ease,
+        transform 0.25s ease;
+
+}
+
+.roster-carousel .roster-preview:hover,
+.roster-carousel .roster-preview:focus-visible {
+
+    opacity: 1;
+
+    transform: scale(1.06);
+
+}
+
+.roster-carousel .roster-preview:disabled {
+
+    opacity: 0.30;
+
+    transform: scale(0.97);
+
+}
+
+.roster-carousel .roster-preview-photo {
+
+    max-width: 145px;
+
+    border: 2px solid #C9C2B7;
+
+}
+
+.roster-carousel .roster-player-name {
+
+    font-size: 14px;
+
+    font-weight: 900;
+
+}
+
+.roster-carousel .roster-direction {
+
+    color: #625D55;
+
+    font-size: 10px;
+
+    letter-spacing: 2px;
+
+}
+
+
+/* ========================================
+   PROMINENT ORANGE ARROWS
+======================================== */
+
+.roster-carousel .roster-arrow {
+
+    width: 48px;
+
+    height: 48px;
+
+    background: #E85D04;
+
+    border: 2px solid #E85D04;
+
+    color: #FFFFFF;
+
+    font-size: 26px;
+
+    font-weight: 700;
+
+    box-shadow:
+        0 4px 12px rgba(232, 93, 4, 0.15);
+
+}
+
+.roster-carousel .roster-preview:hover .roster-arrow {
+
+    background: #171717;
+
+    border-color: #171717;
+
+    color: #FFFFFF;
+
+}
+
+.roster-carousel.is-navigating .roster-preview {
+
+    cursor: wait;
+
+    pointer-events: none;
+
+}
+
+
+/* ========================================
+   PAGINATION
+======================================== */
+
+.roster-dot {
+
+    transition:
+        width 0.25s ease,
+        background 0.25s ease;
+
+}
+
+.roster-dot.active {
+
+    width: 26px;
+
+    background: #E85D04;
+
+}
+
+
+/* ========================================
+   DESKTOP
+======================================== */
+
+@media (min-width: 1700px) {
+
+    .roster-carousel {
+
+        grid-template-columns:
+            minmax(140px, 1fr)
+            minmax(0, 1500px)
+            minmax(140px, 1fr);
+
+        gap: 20px;
+
+    }
+
+}
+
+@media (min-width: 1001px)
+       and (max-width: 1699px) {
+
+    .roster-carousel {
+
+        grid-template-columns:
+            130px
+            minmax(0, 1fr)
+            130px;
+
+        gap: 15px;
+
+    }
+
+    .roster-carousel .roster-preview-photo {
+
+        max-width: 115px;
+
+    }
+
+}
+
+
+/* ========================================
+   TABLET
+======================================== */
+
+@media (min-width: 701px)
+       and (max-width: 1000px) {
+
+    .roster-carousel .roster-preview-photo {
+
+        max-width: 70px;
+
+    }
+
+    .roster-carousel .roster-player-name {
+
+        font-size: 11px;
+
+    }
+
+    .roster-carousel .roster-arrow {
+
+        width: 36px;
+
+        height: 36px;
+
+        font-size: 20px;
+
+    }
+
+}
+
+
+/* ========================================
+   MOBILE
+======================================== */
+
+@media (max-width: 700px) {
+
+    .roster-carousel .roster-preview {
+
+        opacity: 0.75;
+
+    }
+
+    .roster-carousel .roster-preview-photo {
+
+        width: 45px;
+
+        max-width: 45px;
+
+    }
+
+    .roster-carousel .roster-player-name {
+
+        font-size: 10px;
+
+    }
+
+    .roster-carousel .roster-direction {
+
+        font-size: 8px;
+
+        letter-spacing: 1px;
+
+    }
+
+    .roster-carousel .roster-arrow {
+
+        width: 30px;
+
+        height: 30px;
+
+        font-size: 18px;
+
+    }
+
+}
+
+
+/* ========================================
+   REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .roster-carousel * {
+
+        animation: none !important;
+
+        transition: none !important;
+
+    }
+
+}
+
+/* ========================================
+   CONTINUOUS PLAYER SLIDE TRANSITION
+======================================== */
+
+.roster-transition-layer {
+
+    position: fixed;
+
+    overflow: hidden;
+
+    z-index: 900;
+
+    isolation: isolate;
+
+    pointer-events: none;
+
+    background: #171717;
+
+    border-radius: 8px;
+
+}
+
+.roster-transition-layer .roster-transition-card {
+
+    position: absolute !important;
+
+    inset: 0;
+
+    width: 100% !important;
+
+    height: 100% !important;
+
+    max-width: none !important;
+
+    min-width: 0;
+
+    margin: 0 !important;
+
+    box-sizing: border-box;
+
+    opacity: 1 !important;
+
+    visibility: visible !important;
+
+    animation: none !important;
+
+    transition: none !important;
+
+    backface-visibility: hidden;
+
+    will-change: transform;
+
+}
+
+
+/* KEEP TEAMMATE PREVIEWS VISIBLE */
+
+.roster-carousel.is-navigating .roster-preview {
+
+    opacity: 0.55;
+
+    transform: none;
+
+    pointer-events: none;
+
+    cursor: wait;
+
+}
+
+
+/* DISABLE OLD FADE ANIMATIONS */
+
+.roster-carousel .roster-exit-left,
+.roster-carousel .roster-exit-right,
+.roster-carousel .roster-enter-left,
+.roster-carousel .roster-enter-right {
+
+    animation: none !important;
+
+}
