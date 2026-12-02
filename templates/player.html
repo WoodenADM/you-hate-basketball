@@ -353,7 +353,77 @@
 
 </div>
 
+{% if profile_loading %}
 
+<div class="player-profile stats-profile"
+     style="text-align:center; padding:40px 20px;"
+     role="status"
+     aria-live="polite">
+
+    <div class="profile-loading-spinner"></div>
+
+    <h2 style="color:#E85D04;">
+        Loading Player Statistics
+    </h2>
+
+    <p>
+        Retrieving statistics for
+        {{ player.first_name }} {{ player.last_name }}.
+    </p>
+
+    <p style="color:#777; font-size:14px;">
+        First-time retrieval may take several minutes.
+        Previously loaded statistics will be available faster.
+    </p>
+
+</div>
+
+<style>
+.profile-loading-spinner {
+    width: 42px;
+    height: 42px;
+    border: 4px solid #dedbd3;
+    border-top-color: #E85D04;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    animation: profile-spin 0.9s linear infinite;
+}
+
+@keyframes profile-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+</style>
+
+<script>
+    setTimeout(function () {
+        window.location.reload();
+    }, 5000);
+</script>
+
+{% elif profile_error %}
+
+<div class="player-profile stats-profile"
+     style="text-align:center; padding:40px 20px;">
+
+    <h2>Statistics Temporarily Unavailable</h2>
+
+    <p>Unable to retrieve player statistics.</p>
+
+    <button type="button"
+            onclick="window.location.reload()"
+            style="background:#E85D04;
+                   color:white;
+                   border:none;
+                   padding:12px 24px;
+                   cursor:pointer;">
+        Try Again
+    </button>
+
+</div>
+
+{% else %}
 <!-- SEASON AND COMPETITION SELECTORS -->
 
 <div class="player-profile stats-profile">
@@ -690,12 +760,13 @@
 
                 <div class="career-stat">
                     <span>Games Played</span>
-                    <strong>{{ format_integer(career_averages.GP) }}</strong>
+                    <strong>{{ career_averages.GP | int }}</strong>
                 </div>
 
-                <div class="career-stat">
+                <div class="career-stat"
+                     title="{% if career_averages.MIN_INCOMPLETE %}Based on {{ career_averages.MIN_GAMES }} of {{ career_averages.GP }} games{% endif %}">
                     <span>Minutes</span>
-                    <strong>{{ format_stat(career_averages.MIN) }}</strong>
+                    <strong>{{ format_stat(career_averages.MIN) }}{% if career_averages.MIN_INCOMPLETE %}*{% endif %}</strong>
                 </div>
 
                 <div class="career-stat">
@@ -1200,7 +1271,93 @@
 
             <h2>Career Statistics</h2>
 
-            <p>Career statistics are currently unavailable.</p>
+            {% if nba_id %}
+
+    <p id="careerLoadingStatus">
+        Load complete career averages, totals,
+        charts and season-by-season statistics.
+    </p>
+
+    <button
+        type="button"
+        id="loadCareerButton"
+        onclick="loadCareerStatistics()"
+        style="background:#E85D04;
+               color:white;
+               border:none;
+               padding:12px 24px;
+               font-weight:bold;
+               cursor:pointer;">
+
+        Load Career Statistics
+
+    </button>
+
+    <script>
+        async function loadCareerStatistics() {
+            const button = document.getElementById(
+                "loadCareerButton"
+            );
+
+            const status = document.getElementById(
+                "careerLoadingStatus"
+            );
+
+            button.disabled = true;
+            button.textContent = "Loading Career...";
+
+            const params = new URLSearchParams({
+                nba_id: "{{ nba_id }}",
+                season: "career",
+                season_type: {{ season_type | tojson }}
+            });
+
+            const url = "/api/compare/stats?" + params;
+
+            try {
+                for (let attempt = 0; attempt < 120; attempt++) {
+                    const response = await fetch(url, {
+                        cache: "no-store"
+                    });
+
+                    if (response.status === 202) {
+                        status.textContent =
+                            "Retrieving complete career statistics. " +
+                            "You can continue viewing this profile.";
+
+                        await new Promise(resolve =>
+                            setTimeout(resolve, 5000)
+                        );
+
+                        continue;
+                    }
+
+                    if (!response.ok) {
+                        throw new Error("Career data unavailable");
+                    }
+
+                    window.location.reload();
+                    return;
+                }
+
+                throw new Error("Career retrieval timed out");
+
+            } catch (error) {
+                status.textContent =
+                    "Career statistics could not be loaded. " +
+                    "Please try again.";
+
+                button.disabled = false;
+                button.textContent = "Try Again";
+            }
+        }
+    </script>
+
+{% else %}
+
+    <p>Career statistics are currently unavailable.</p>
+
+{% endif %}
 
         </div>
 
@@ -1361,7 +1518,7 @@
         <!-- BACK BUTTON -->
 
         <a href="/" class="profile-button">Back to Search</a>
-
+{% endif %}
     </main>
 
     <script src="{{ url_for('static', filename='charts.js') }}"></script>

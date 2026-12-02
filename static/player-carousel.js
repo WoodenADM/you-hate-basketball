@@ -740,8 +740,9 @@ function initializeRosterCarousel() {
     }
 
 
-       /* ========================================
-       INTELLIGENT BACKGROUND PROFILE PRELOADING
+      
+    /* ========================================
+       LIGHTWEIGHT BACKGROUND PRELOADING
     ======================================== */
 
     async function preloadNeighbor(direction) {
@@ -760,69 +761,10 @@ function initializeRosterCarousel() {
 
         if (!player) return;
 
-        const team = selectedTeam;
+        // Only preload the headshot.
+        // Never automatically fetch career statistics.
 
-        const params = new URLSearchParams({
-            season: season,
-            season_type: seasonType,
-            roster_team: team.team_id
-        });
-
-        const key = `${player.nba_id}?${params}`;
-
-        const cached = getRosterCached(
-            rosterProfileCache,
-            key,
-            PROFILE_CACHE_DURATION
-        );
-
-        if (cached) {
-            return;
-        }
-
-        // Prevent simultaneous background requests,
-        // including requests from previous profiles.
-
-        if (window.rosterBackgroundLoading) {
-            return;
-        }
-
-        window.rosterBackgroundLoading = true;
-
-        console.log(
-            "BACKGROUND PRELOADING:",
-            player.name,
-            season,
-            seasonType
-        );
-
-        try {
-
-            await retrieveRosterProfile(
-                player,
-                team,
-                season,
-                seasonType
-            );
-
-            console.log(
-                "BACKGROUND PROFILE READY:",
-                player.name
-            );
-
-        } catch (error) {
-
-            console.warn(
-                "BACKGROUND PRELOAD SKIPPED:",
-                player.name,
-                error.message
-            );
-
-        } finally {
-
-            window.rosterBackgroundLoading = false;
-
-        }
+        await preloadRosterImage(player.headshot);
 
     }
 
@@ -831,7 +773,7 @@ function initializeRosterCarousel() {
 
         clearTimeout(preloadTimer);
 
-        preloadTimer = setTimeout(async () => {
+        preloadTimer = setTimeout(() => {
 
             if (
                 signal.aborted ||
@@ -841,43 +783,10 @@ function initializeRosterCarousel() {
                 return;
             }
 
-            const originalTeam = selectedTeam;
-            const originalRequest = rosterRequest;
+            preloadNeighbor("next");
+            preloadNeighbor("previous");
 
-            // Preload the next teammate first.
-
-            await preloadNeighbor("next");
-
-            if (
-                signal.aborted ||
-                isNavigating ||
-                isLoading ||
-                selectedTeam !== originalTeam ||
-                rosterRequest !== originalRequest
-            ) {
-                return;
-            }
-
-            // Allow a short delay before requesting
-            // the previous teammate.
-
-            preloadTimer = setTimeout(() => {
-
-                if (
-                    signal.aborted ||
-                    isNavigating ||
-                    isLoading ||
-                    selectedTeam !== originalTeam ||
-                    rosterRequest !== originalRequest
-                ) {
-                    return;
-                }
-
-                preloadNeighbor("previous");
-
-            }, 1500);
-
-        }, 2000);
+        }, 500);
 
     }
 
@@ -887,6 +796,8 @@ function initializeRosterCarousel() {
         clearTimeout(preloadTimer);
 
     }, { once: true });
+
+
     /* ========================================
        PAGINATION DOTS
     ======================================== */

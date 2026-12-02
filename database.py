@@ -736,3 +736,109 @@ def get_cache_statistics():
         "cached_player_biographies": biography_count
 
     }
+
+# ========================================
+# BALLDONTLIE STATISTICS CACHE
+# ========================================
+
+BDL_CACHE_VERSION = 1
+
+BDL_CAREER_CACHE_TTL = 6 * 60 * 60
+
+BDL_HISTORICAL_CACHE_TTL = 30 * 24 * 60 * 60
+
+
+def initialize_bdl_cache():
+
+    with closing(get_connection()) as connection:
+
+        connection.execute("""
+
+            CREATE TABLE IF NOT EXISTS bdl_statistics_cache (
+
+                cache_key TEXT PRIMARY KEY,
+                stats_data TEXT NOT NULL,
+                updated_at REAL NOT NULL
+
+            )
+
+        """)
+
+        connection.commit()
+
+
+def save_bdl_statistics(cache_key, data):
+
+    initialize_bdl_cache()
+
+    cache_key = f"v{BDL_CACHE_VERSION}:{cache_key}"
+
+    with closing(get_connection()) as connection:
+
+        connection.execute("""
+
+            INSERT INTO bdl_statistics_cache (
+                cache_key,
+                stats_data,
+                updated_at
+            )
+
+            VALUES (?, ?, ?)
+
+            ON CONFLICT(cache_key) DO UPDATE SET
+
+                stats_data = excluded.stats_data,
+                updated_at = excluded.updated_at
+
+        """, (
+
+            cache_key,
+            json.dumps(data, allow_nan=False),
+            time.time()
+
+        ))
+
+        connection.commit()
+
+    print("BDL CACHE SAVED:", cache_key)
+
+
+def load_bdl_statistics(
+    cache_key,
+    ttl=BDL_CAREER_CACHE_TTL,
+    allow_expired=False
+):
+
+    initialize_bdl_cache()
+
+    cache_key = f"v{BDL_CACHE_VERSION}:{cache_key}"
+
+    with closing(get_connection()) as connection:
+
+        row = connection.execute("""
+
+            SELECT stats_data, updated_at
+
+            FROM bdl_statistics_cache
+
+            WHERE cache_key = ?
+
+        """, (cache_key,)).fetchone()
+
+    if row is None:
+
+        print("BDL CACHE MISS:", cache_key)
+
+        return None
+
+    age = time.time() - row["updated_at"]
+
+    if age > ttl and not allow_expired:
+
+        print("BDL CACHE EXPIRED:", cache_key)
+
+        return None
+
+    print("BDL CACHE HIT:", cache_key)
+
+    return json.loads(row["stats_data"])

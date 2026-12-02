@@ -107,14 +107,72 @@ async function comparisonFetch(url, options = {}) {
             requestUrl.search
         );
 
-        const response = await originalComparisonFetch(
+        
+        let response = await originalComparisonFetch(
             url,
             options
         );
 
+        const pollingStarted = Date.now();
+
+        const MAX_POLLING_TIME = 10 * 60 * 1000;
+
+        while (response.status === 202) {
+
+            if (signal?.aborted) {
+
+                throw new DOMException(
+                    "Request aborted",
+                    "AbortError"
+                );
+
+            }
+
+            if (
+                Date.now() - pollingStarted
+                >= MAX_POLLING_TIME
+            ) {
+
+                throw new Error(
+                    "Statistics are taking too long. Please try again."
+                );
+
+            }
+
+            console.log(
+                "WAITING FOR BACKGROUND STATISTICS:",
+                requestUrl.search
+            );
+
+            await new Promise(resolve => {
+                setTimeout(resolve, 3000);
+            });
+
+            if (signal?.aborted) {
+
+                throw new DOMException(
+                    "Request aborted",
+                    "AbortError"
+                );
+
+            }
+
+            response = await originalComparisonFetch(
+                url,
+                {
+                    ...options,
+                    cache: "no-store"
+                }
+            );
+
+        }
+
         // Never cache failed API responses.
 
-        if (response.ok && !signal?.aborted) {
+
+        // Never cache failed API responses.
+
+                if (response.status === 200 && !signal?.aborted) {
 
             const cacheCopy = response.clone();
 

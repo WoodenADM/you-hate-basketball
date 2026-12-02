@@ -41,6 +41,205 @@ initialize_database()
 initialize_biography_cache()
 
 API_KEY = os.getenv("BALLDONTLIE_API_KEY")
+
+# ========================================
+# BACKGROUND CAREER LOADING
+# ========================================
+
+from background_tasks import (
+    submit_background_task
+)
+
+from database import (
+    load_bdl_statistics,
+    BDL_CAREER_CACHE_TTL,
+    BDL_HISTORICAL_CACHE_TTL
+)
+
+
+
+def prepare_background_career(
+    nba_id,
+    season_type="Regular Season"
+):
+
+    from background_tasks import (
+        get_background_task_status
+    )
+
+    from balldontlie_service import (
+        get_bdl_career_statistics
+    )
+
+    nba_id = int(nba_id)
+
+    player = players.find_player_by_id(nba_id)
+
+    if player is None:
+        return jsonify({
+            "error": "Player not found"
+        }), 404
+
+    if season_type not in (
+        "Regular Season",
+        "Playoffs"
+    ):
+        return jsonify({
+            "error": "Invalid competition"
+        }), 400
+
+    cache_key = f"career:{nba_id}:{season_type}"
+
+    ttl = (
+        BDL_CAREER_CACHE_TTL
+        if player.get("is_active", True)
+        else BDL_HISTORICAL_CACHE_TTL
+    )
+
+    cached = load_bdl_statistics(
+        cache_key,
+        ttl=ttl
+    )
+
+    if cached is not None:
+        return None
+
+    task_key = f"comparison:{cache_key}"
+
+    task_status = get_background_task_status(
+        task_key
+    )["status"]
+
+    if task_status == "complete":
+
+        cached = load_bdl_statistics(
+            cache_key,
+            ttl=ttl
+        )
+
+        if cached is not None:
+            return None
+
+        return jsonify({
+            "error": "Fresh career statistics unavailable"
+        }), 503
+
+    if task_status in ("error", "cancelled"):
+
+        return jsonify({
+            "error": "Career retrieval failed"
+        }), 503
+
+    if task_status == "not_found":
+
+        try:
+
+            submit_background_task(
+                task_key,
+                get_bdl_career_statistics,
+                nba_id,
+                season_type
+            )
+
+        except RuntimeError:
+
+            return jsonify({
+                "error": "Statistics queue is busy"
+            }), 503
+
+    response = jsonify({
+        "status": "loading",
+        "nba_id": nba_id,
+        "season_type": season_type,
+        "message": "Retrieving player career statistics..."
+    })
+
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Retry-After"] = "3"
+
+    return response, 202
+
+
+    nba_id = int(nba_id)
+
+    player = players.find_player_by_id(nba_id)
+
+    if player is None:
+
+        return jsonify({
+            "error": "Player not found"
+        }), 404
+
+    if season_type not in (
+        "Regular Season",
+        "Playoffs"
+    ):
+
+        return jsonify({
+            "error": "Invalid competition"
+        }), 400
+
+    cache_key = f"career:{nba_id}:{season_type}"
+
+    ttl = (
+        BDL_CAREER_CACHE_TTL
+        if player.get("is_active", True)
+        else BDL_HISTORICAL_CACHE_TTL
+    )
+
+    cached = load_bdl_statistics(
+        cache_key,
+        ttl=ttl
+    )
+
+    if cached is not None:
+        return None
+
+    try:
+
+        future = submit_background_task(
+            f"comparison:{cache_key}",
+            get_career_stats,
+            nba_id,
+            season_type
+        )
+
+    except RuntimeError:
+
+        return jsonify({
+            "error": "Statistics queue is busy. Please try again."
+        }), 503
+
+    if future.done():
+
+        try:
+
+            seasons, averages = future.result()
+
+            if not seasons and not averages:
+
+                return jsonify({
+                    "error": "Career statistics unavailable"
+                }), 404
+
+        except Exception:
+
+            return jsonify({
+                "error": "Unable to retrieve career statistics"
+            }), 503
+
+    response = jsonify({
+        "status": "loading",
+        "nba_id": nba_id,
+        "season_type": season_type,
+        "message": "Retrieving player career statistics..."
+    })
+
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Retry-After"] = "3"
+
+    return response, 202
+
 # ========================================
 # PLAYER INFORMATION CACHE
 # ========================================
@@ -332,7 +531,7 @@ def get_player_age(nba_id, biography=None):
         return None
 
 
-def get_game_stats(player_name, season, season_type="Regular Season"):
+def get_legacy_game_stats(player_name, season, season_type="Regular Season"):
 
     nba_id = None
 
@@ -1073,7 +1272,7 @@ def get_cached_career_data(nba_id):
 # PROCESS CAREER STATISTICS
 # ========================================
 
-def get_career_stats(nba_id, season_type="Regular Season"):
+def get_legacy_career_stats(nba_id, season_type="Regular Season"):
 
     try:
 
@@ -1165,6 +1364,147 @@ def get_career_stats(nba_id, season_type="Regular Season"):
 
 
 
+
+# ========================================
+# BALLDONTLIE CAREER STATISTICS INTEGRATION
+# ========================================
+
+def get_career_stats(
+    nba_id,
+    season_type="Regular Season"
+):
+
+    from bdl_adapter import get_adapted_career_stats
+
+    try:
+
+        career_seasons, career_averages = (
+            get_adapted_career_stats(
+                nba_id,
+                season_type
+            )
+        )
+
+        for row in career_seasons:
+
+            abbreviation = row["TEAM_ABBREVIATION"]
+
+            historical_logo = abbreviation
+
+            if (
+                row["HISTORICAL_TEAM_NAME"]
+                == "Charlotte Bobcats"
+            ):
+
+                historical_logo = "CHA_BOBCATS"
+
+            logo_path = (
+                f"images/historical_teams/"
+                f"{historical_logo}.png"
+            )
+
+            if os.path.isfile(
+                os.path.join(
+                    app.static_folder,
+                    logo_path
+                )
+            ):
+
+                row["HISTORICAL_LOGO"] = logo_path
+
+            else:
+
+                row["HISTORICAL_LOGO"] = None
+
+            row.setdefault("PLAYER_AGE", None)
+
+        print(
+            "BALLDONTLIE CAREER READY:",
+            nba_id,
+            season_type,
+            flush=True
+        )
+
+        return career_seasons, career_averages
+
+    except Exception as error:
+
+        print(
+            "BALLDONTLIE CAREER ERROR:",
+            error,
+            flush=True
+        )
+
+        print("USING LEGACY CAREER FALLBACK")
+
+        return get_legacy_career_stats(
+            nba_id,
+            season_type
+        )
+
+# ========================================
+# BALLDONTLIE GAME LOG INTEGRATION
+# ========================================
+
+def get_game_stats(
+    player_name,
+    season,
+    season_type="Regular Season"
+):
+
+    from balldontlie_service import (
+        get_cached_bdl_season_games
+    )
+
+    try:
+
+        matches = players.find_players_by_full_name(
+            player_name
+        )
+
+        matches = [
+            player for player in matches
+            if player["full_name"].lower()
+            == player_name.lower()
+        ]
+
+        if len(matches) != 1:
+
+            return []
+
+        nba_id = matches[0]["id"]
+
+        games = get_cached_bdl_season_games(
+            nba_id,
+            season,
+            season_type
+        )
+
+        print(
+            "BALLDONTLIE GAME LOG READY:",
+            player_name,
+            season,
+            season_type,
+            flush=True
+        )
+
+        return games
+
+    except Exception as error:
+
+        print(
+            "BALLDONTLIE GAME LOG ERROR:",
+            error,
+            flush=True
+        )
+
+        print("USING LEGACY GAME LOG FALLBACK")
+
+        return get_legacy_game_stats(
+            player_name,
+            season,
+            season_type
+        )
 
 @app.route("/")
 def home():
@@ -1426,23 +1766,49 @@ def compare_player_search():
     return jsonify({
         "data": results
     })
-@app.route("/api/compare/player")
-def compare_player_info():
+def get_local_player_seasons(nba_id):
 
-    player_name = request.args.get(
-        "name", ""
-    ).strip()
+    import json
+    from pathlib import Path
 
-    requested_nba_id = request.args.get(
-        "nba_id", type=int
+    file_path = (
+        Path(__file__).resolve().parent
+        / "data"
+        / "player_eras.json"
     )
 
-    # Identify the player directly by NBA ID.
+    try:
+
+        with open(file_path, encoding="utf-8") as file:
+            data = json.load(file)
+
+        player = data["players"].get(str(nba_id))
+
+        if not player:
+            return []
+
+        first_year = int(player["from_year"])
+        last_year = int(player["to_year"])
+
+        return [
+            f"{year}-{str(year + 1)[-2:]}"
+            for year in range(
+                last_year,
+                first_year - 1,
+                -1
+            )
+        ]
+
+    except (OSError, ValueError, KeyError, TypeError):
+
+        return []    
+@app.route("/api/compare/player")
+def compare_player_info():
+    player_name = request.args.get("name", "").strip()
+    requested_nba_id = request.args.get("nba_id", type=int)
 
     if "nba_id" in request.args:
-
         if not requested_nba_id or requested_nba_id <= 0:
-
             return jsonify({
                 "error": "Invalid NBA player ID"
             }), 400
@@ -1456,20 +1822,15 @@ def compare_player_info():
             None
         )
 
-    # Preserve existing name-based comparisons.
-
     elif player_name:
-
         matched_player = find_nba_player(player_name)
 
     else:
-
         return jsonify({
             "error": "Player name or NBA ID is required"
         }), 400
 
     if matched_player is None:
-
         return jsonify({
             "error": "Player could not be matched"
         }), 404
@@ -1487,17 +1848,31 @@ def compare_player_info():
         f"1040x760/{nba_id}.png"
     )
 
-    career_seasons, career_averages = get_career_stats(
-        nba_id
+    ttl = (
+        BDL_CAREER_CACHE_TTL
+        if matched_player.get("is_active", True)
+        else BDL_HISTORICAL_CACHE_TTL
     )
 
-    seasons = sorted(
-        {
-            row["SEASON_ID"]
-            for row in career_seasons
-        },
-        reverse=True
+    cached = load_bdl_statistics(
+        f"career:{nba_id}:Regular Season",
+        ttl=ttl
     )
+
+    career_seasons = []
+
+    if cached is not None:
+        career_seasons, _ = get_career_stats(nba_id)
+
+        seasons = sorted(
+            {
+                row["SEASON_ID"]
+                for row in career_seasons
+            },
+            reverse=True
+        )
+    else:
+        seasons = get_local_player_seasons(nba_id)
 
     return jsonify({
         "nba_id": nba_id,
@@ -1507,9 +1882,13 @@ def compare_player_info():
         "season_teams": build_season_teams(career_seasons),
         "is_active": matched_player.get("is_active", False)
     })
-
 @app.route("/api/compare/stats")
 def compare_stats():
+
+    from balldontlie_service import (
+        get_cached_bdl_season_games,
+        aggregate_game_statistics
+    )
 
     nba_id = request.args.get("nba_id", type=int)
     season = request.args.get("season", "career")
@@ -1517,44 +1896,105 @@ def compare_stats():
         "season_type", "Regular Season"
     )
 
-    if not nba_id:
-        return jsonify({"error": "Player ID is required"}), 400
+    if not nba_id or nba_id <= 0:
+        return jsonify({
+            "error": "Invalid player ID"
+        }), 400
 
     if season_type not in ["Regular Season", "Playoffs"]:
-        return jsonify({"error": "Invalid competition"}), 400
+        return jsonify({
+            "error": "Invalid competition"
+        }), 400
 
-    career_seasons, career_averages = get_career_stats(
-        nba_id, season_type
-    )
-
+    career_seasons = []
     stats = None
+
+    # FULL CAREER COMPARISON
 
     if season == "career":
 
-        stats = career_averages
+        pending = prepare_background_career(
+            nba_id,
+            season_type
+        )
+
+        if pending is not None:
+            return pending
+
+        career_seasons, stats = get_career_stats(
+            nba_id,
+            season_type
+        )
+
+    # INDIVIDUAL SEASON COMPARISON
 
     else:
 
-        matching_seasons = [
-            row for row in career_seasons
-            if row["SEASON_ID"] == season
-        ]
+        try:
 
-        combined = next(
-            (
-                row for row in matching_seasons
-                if row["TEAM_ABBREVIATION"] == "TOT"
-            ),
-            None
-        )
+            year = int(season[:4])
 
-        if combined is not None:
-            stats = combined
+            expected_season = (
+                f"{year}-{str(year + 1)[-2:]}"
+            )
 
-        elif len(matching_seasons) == 1:
-            stats = matching_seasons[0]
+            if season != expected_season:
+                raise ValueError("Invalid season")
+
+        except (ValueError, TypeError):
+
+            return jsonify({
+                "error": "Invalid season"
+            }), 400
+
+        try:
+
+            games = get_cached_bdl_season_games(
+                nba_id,
+                season,
+                season_type
+            )
+
+            result = aggregate_game_statistics(games)
+
+            if result is not None:
+
+                stats = dict(result["averages"])
+
+                for key, value in result["totals"].items():
+
+                    stats[f"{key}_TOTAL"] = value
+
+            # Use existing career charts when cached.
+            # Do not download an entire career here.
+
+            cached_career = load_bdl_statistics(
+                f"career:{nba_id}:{season_type}",
+                ttl=BDL_CAREER_CACHE_TTL
+            )
+
+            if cached_career is not None:
+
+                career_seasons, _ = get_career_stats(
+                    nba_id,
+                    season_type
+                )
+
+        except Exception as error:
+
+            print(
+                "SEASON COMPARISON ERROR:",
+                nba_id,
+                season,
+                error
+            )
+
+            return jsonify({
+                "error": "Unable to retrieve season statistics"
+            }), 503
 
     if not stats:
+
         return jsonify({
             "error": "Statistics unavailable for this selection"
         }), 404
@@ -1562,67 +2002,57 @@ def compare_stats():
     def stat(key, multiplier=1):
 
         try:
+
             value = float(stats[key])
 
             if value != value or value in (
-                float("inf"), float("-inf")
+                float("inf"),
+                float("-inf")
             ):
                 return None
 
             return value * multiplier
 
         except (KeyError, TypeError, ValueError):
+
             return None
 
-    # Advanced shooting statistics
+    # ADVANCED SHOOTING STATISTICS
 
-    def raw_stat(key):
-        try:
-            value = float(stats[key])
-
-            if value != value or value in (
-                float("inf"), float("-inf")
-            ):
-                return None
-
-            return value
-
-        except (KeyError, TypeError, ValueError):
-            return None
-
-    pts = raw_stat("PTS")
-    fga = raw_stat("FGA")
-    fta = raw_stat("FTA")
-    fgm = raw_stat("FGM")
-    fg3m = raw_stat("FG3M")
+    pts = stat("PTS")
+    fga = stat("FGA")
+    fta = stat("FTA")
+    fgm = stat("FGM")
+    fg3m = stat("FG3M")
 
     ts_pct = None
     efg_pct = None
-
-    # True Shooting Percentage
 
     if all(v is not None for v in (pts, fga, fta)):
 
         denominator = 2 * (fga + 0.44 * fta)
 
         if denominator > 0:
-            ts_pct = round(
-                pts / denominator * 100, 1
-            )
 
-    # Effective Field Goal Percentage
+            ts_pct = round(
+                pts / denominator * 100,
+                1
+            )
 
     if all(v is not None for v in (fgm, fg3m, fga)):
 
         if fga > 0:
+
             efg_pct = round(
-                (fgm + 0.5 * fg3m) / fga * 100, 1
+                (fgm + 0.5 * fg3m) / fga * 100,
+                1
             )
 
-
-        
     return jsonify({
+
         "chart_data": prepare_chart_data(career_seasons),
+
+        # GENERAL AVERAGES
 
         "GP": stat("GP"),
         "MPG": stat("MIN"),
@@ -1636,6 +2066,8 @@ def compare_stats():
         "TPG": stat("TOV"),
         "PFPG": stat("PF"),
 
+        # SHOOTING AVERAGES
+
         "FGM": stat("FGM"),
         "FGA": stat("FGA"),
         "FG_PCT": stat("FG_PCT", 100),
@@ -1648,15 +2080,16 @@ def compare_stats():
         "FTA": stat("FTA"),
         "FT_PCT": stat("FT_PCT", 100),
 
-        
-        # General totals
+        # GENERAL TOTALS
+
         "MIN_TOTAL": stat("MIN_TOTAL"),
         "PTS_TOTAL": stat("PTS_TOTAL"),
         "REB_TOTAL": stat("REB_TOTAL"),
         "AST_TOTAL": stat("AST_TOTAL"),
         "TOV_TOTAL": stat("TOV_TOTAL"),
 
-        # Shooting totals
+        # SHOOTING TOTALS
+
         "FGM_TOTAL": stat("FGM_TOTAL"),
         "FGA_TOTAL": stat("FGA_TOTAL"),
         "FG3M_TOTAL": stat("FG3M_TOTAL"),
@@ -1664,16 +2097,19 @@ def compare_stats():
         "FTM_TOTAL": stat("FTM_TOTAL"),
         "FTA_TOTAL": stat("FTA_TOTAL"),
 
-        # Defense and other totals
+        # DEFENSIVE TOTALS
+
         "OREB_TOTAL": stat("OREB_TOTAL"),
         "DREB_TOTAL": stat("DREB_TOTAL"),
         "STL_TOTAL": stat("STL_TOTAL"),
         "BLK_TOTAL": stat("BLK_TOTAL"),
         "PF_TOTAL": stat("PF_TOTAL"),
 
+        # ADVANCED STATISTICS
 
         "TS_PCT": ts_pct,
         "EFG_PCT": efg_pct
+
     })
 
     
@@ -2148,38 +2584,62 @@ def player_profile(player_id=None, direct_nba_id=None):
         if season_type not in ["Regular Season", "Playoffs"]:
             season_type = "Regular Season"
 
-        # CAREER STATISTICS
+                # CAREER STATISTICS
 
         career_seasons = []
         career_averages = None
-
         regular_seasons = []
-        regular_averages = None
 
         if nba_id is not None:
 
-            regular_seasons, regular_averages = get_career_stats(
-                nba_id, "Regular Season"
+            ttl = (
+                BDL_CAREER_CACHE_TTL
+                if matched_player.get("is_active", True)
+                else BDL_HISTORICAL_CACHE_TTL
             )
 
-            if season_type == "Regular Season":
+            cached_regular = load_bdl_statistics(
+                f"career:{nba_id}:Regular Season",
+                ttl=ttl
+            )
 
-                career_seasons = regular_seasons
-                career_averages = regular_averages
+            if cached_regular is not None:
 
-            else:
-
-                career_seasons, career_averages = get_career_stats(
-                    nba_id, "Playoffs"
+                regular_seasons, regular_averages = (
+                    get_career_stats(
+                        nba_id,
+                        "Regular Season"
+                    )
                 )
 
-         # HISTORICAL TEAM INFORMATION
+                if season_type == "Regular Season":
+
+                    career_seasons = regular_seasons
+                    career_averages = regular_averages
+
+            if season_type == "Playoffs":
+
+                cached_playoffs = load_bdl_statistics(
+                    f"career:{nba_id}:Playoffs",
+                    ttl=ttl
+                )
+
+                if cached_playoffs is not None:
+
+                    career_seasons, career_averages = (
+                        get_career_stats(
+                            nba_id,
+                            "Playoffs"
+                        )
+                    )
+
+        # HISTORICAL TEAM INFORMATION
 
         season_teams = build_season_teams(
             regular_seasons
         )
 
-        # AVAILABLE CAREER SEASONS
+        # AVAILABLE SEASONS
 
         seasons = sorted(
             {
@@ -2192,14 +2652,11 @@ def player_profile(player_id=None, direct_nba_id=None):
 
         if not seasons:
 
-            current_year = int(current_season[:4])
+            seasons = get_local_player_seasons(nba_id)
 
-            seasons = [
-                f"{year}-{str(year + 1)[-2:]}"
-                for year in range(current_year, 1945, -1)
-            ]
+        if not seasons:
 
-        # DEFAULT TO MOST RECENT AVAILABLE SEASON
+            seasons = [current_season]
 
         default_season = (
             current_season
@@ -2212,13 +2669,14 @@ def player_profile(player_id=None, direct_nba_id=None):
         )
 
         if season not in seasons:
+
             season = default_season
 
         selected_season_teams = season_teams.get(
             season, []
         )
 
-               # PRESERVE TEAM ROSTER DURING NAVIGATION
+        # PRESERVE TEAM ROSTER DURING NAVIGATION
 
         requested_roster_team = request.args.get(
             "roster_team", type=int
@@ -2321,7 +2779,7 @@ def player_profile(player_id=None, direct_nba_id=None):
                     e
                 )
 
-        # GAME STATISTICS
+                # GAME STATISTICS
 
         games = get_game_stats(
             matched_player["full_name"]
@@ -2329,6 +2787,35 @@ def player_profile(player_id=None, direct_nba_id=None):
             season,
             season_type
         )
+
+        # RESTORE TEAM INFORMATION FROM GAME LOGS
+
+        if not selected_season_teams and games:
+
+            discovered_teams = {}
+
+            for game in games:
+
+                team_id = game.get("TEAM_ID")
+                abbreviation = game.get("TEAM_ABBREVIATION")
+                team_name = game.get("TEAM_NAME")
+
+                if not team_id or not abbreviation:
+                    continue
+
+                discovered_teams[team_id] = {
+                    "team_id": team_id,
+                    "abbreviation": abbreviation,
+                    "name": team_name or abbreviation,
+                    "logo": (
+                        "https://cdn.nba.com/logos/nba/"
+                        f"{team_id}/primary/L/logo.svg"
+                    )
+                }
+
+            selected_season_teams = list(
+                discovered_teams.values()
+            )
 
         averages = None
 
