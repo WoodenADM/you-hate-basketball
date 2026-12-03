@@ -1,15 +1,11 @@
 from flask import Flask, render_template, request, jsonify
 import requests
-from api_manager import balldontlie_get, nba_request
+from api_manager import balldontlie_get
 import os
 from dotenv import load_dotenv
 from datetime import date, datetime
 from functools import lru_cache
 from nba_api.stats.static import players, teams
-from nba_api.stats.endpoints import playergamelog
-from nba_api.stats.endpoints import commonplayerinfo
-from nba_api.stats.endpoints import playercareerstats
-from nba_api.stats.endpoints import commonteamroster
 from flask import redirect, url_for
 import unicodedata
 from players_routes import players_api, get_directory
@@ -64,7 +60,8 @@ def prepare_background_career(
 ):
 
     from background_tasks import (
-        get_background_task_status
+        get_background_task_status,
+        submit_background_task
     )
 
     from balldontlie_service import (
@@ -120,19 +117,32 @@ def prepare_background_career(
         if cached is not None:
             return None
 
-        return jsonify({
-            "error": "Fresh career statistics unavailable"
-        }), 503
+        stale = load_bdl_statistics(
+            cache_key,
+            ttl=ttl,
+            allow_expired=True
+        )
 
-    if task_status in ("error", "cancelled"):
+        if stale is None:
+            return jsonify({
+                "error": "Career statistics unavailable"
+            }), 404
 
-        return jsonify({
-            "error": "Career retrieval failed"
-        }), 503
-
-    if task_status == "not_found":
+    if task_status in (
+        "not_found",
+        "error",
+        "cancelled",
+        "complete"
+    ):
 
         try:
+
+            print(
+                "STARTING CAREER RETRIEVAL:",
+                nba_id,
+                season_type,
+                task_status
+            )
 
             submit_background_task(
                 task_key,
@@ -144,88 +154,7 @@ def prepare_background_career(
         except RuntimeError:
 
             return jsonify({
-                "error": "Statistics queue is busy"
-            }), 503
-
-    response = jsonify({
-        "status": "loading",
-        "nba_id": nba_id,
-        "season_type": season_type,
-        "message": "Retrieving player career statistics..."
-    })
-
-    response.headers["Cache-Control"] = "no-store"
-    response.headers["Retry-After"] = "3"
-
-    return response, 202
-
-
-    nba_id = int(nba_id)
-
-    player = players.find_player_by_id(nba_id)
-
-    if player is None:
-
-        return jsonify({
-            "error": "Player not found"
-        }), 404
-
-    if season_type not in (
-        "Regular Season",
-        "Playoffs"
-    ):
-
-        return jsonify({
-            "error": "Invalid competition"
-        }), 400
-
-    cache_key = f"career:{nba_id}:{season_type}"
-
-    ttl = (
-        BDL_CAREER_CACHE_TTL
-        if player.get("is_active", True)
-        else BDL_HISTORICAL_CACHE_TTL
-    )
-
-    cached = load_bdl_statistics(
-        cache_key,
-        ttl=ttl
-    )
-
-    if cached is not None:
-        return None
-
-    try:
-
-        future = submit_background_task(
-            f"comparison:{cache_key}",
-            get_career_stats,
-            nba_id,
-            season_type
-        )
-
-    except RuntimeError:
-
-        return jsonify({
-            "error": "Statistics queue is busy. Please try again."
-        }), 503
-
-    if future.done():
-
-        try:
-
-            seasons, averages = future.result()
-
-            if not seasons and not averages:
-
-                return jsonify({
-                    "error": "Career statistics unavailable"
-                }), 404
-
-        except Exception:
-
-            return jsonify({
-                "error": "Unable to retrieve career statistics"
+                "error": "Statistics queue is busy. Please try again."
             }), 503
 
     response = jsonify({
@@ -317,9 +246,9 @@ def get_current_season():
 
 def get_cached_player_biography(nba_id):
 
-    nba_id = int(nba_id)
+    from balldontlie_service import resolve_bdl_player_id
 
-    # Check SQLite first.
+    nba_id = int(nba_id)
 
     try:
 
@@ -332,156 +261,230 @@ def get_cached_player_biography(nba_id):
 
         print("BIOGRAPHY CACHE READ ERROR:", e)
 
-    # Retrieve information from the NBA API.
-
     try:
 
-        print("FETCHING NBA BIOGRAPHY:", nba_id)
+        print("FETCHING BALLDONTLIE BIOGRAPHY:", nba_id)
 
-        player_info = nba_request(
-            commonplayerinfo.CommonPlayerInfo,
-            player_id=nba_id,
-            timeout=10
-        )
+        bdl_id = resolve_bdl_player_id(nba_id)
 
-        frame = player_info.get_data_frames()[0]
+        if bdl_id is None:
+            raise LookupError("Player mapping unavailable")
 
-        if frame.empty:
-
-            raise ValueError(
-                "NBA API returned an empty biography"
-            )
-
-        # Convert the response into JSON-safe data.
-
-        records = json.loads(
-            frame.head(1).to_json(
-                orient="records",
-                date_format="iso"
-            )
-        )
-
-        row = records[0]
+        player = get_cached_player(bdl_id)
 
         def clean(key):
 
-            value = row.get(key)
-
-            if value is None:
-                return None
+            value = player.get(key)
 
             if isinstance(value, str):
-
-                value = value.strip()
-
-                if not value:
-                    return None
+                return value.strip() or None
 
             return value
 
+        birthday = get_player_birthdate(nba_id)
+
         biography = {
-
-            "position": clean("POSITION"),
-
-            "height": clean("HEIGHT"),
-
-            "weight": clean("WEIGHT"),
-
-            "jersey_number": clean("JERSEY"),
-
-            "college": clean("SCHOOL"),
-
-            "country": clean("COUNTRY"),
-
-            "draft_year": clean("DRAFT_YEAR"),
-
-            "draft_round": clean("DRAFT_ROUND"),
-
-            "draft_number": clean("DRAFT_NUMBER"),
-
-            "birthdate": clean("BIRTHDATE"),
-
+            "position": clean("position"),
+            "height": clean("height"),
+            "weight": clean("weight"),
+            "jersey_number": clean("jersey_number"),
+            "college": clean("college"),
+            "country": clean("country"),
+            "draft_year": clean("draft_year"),
+            "draft_round": clean("draft_round"),
+            "draft_number": clean("draft_number"),
+            "birthdate": (
+                birthday.isoformat()
+                if birthday else None
+            ),
             "team": {
-
-                "full_name": (
-
-                    f"{clean('TEAM_CITY') or ''} "
-                    f"{clean('TEAM_NAME') or ''}"
-
-                ).strip() or "Unknown"
-
+                "full_name": "Unknown"
             }
-
         }
-
-    except Exception as e:
-
-        print("NBA BIOGRAPHY API ERROR:", e)
-
-        # Use previously saved information if
-        # the NBA API is unavailable.
 
         try:
 
-            cached_biography = load_player_biography(
+            save_player_biography(nba_id, biography)
+
+        except Exception as e:
+
+            print("BIOGRAPHY CACHE SAVE ERROR:", e)
+
+        print("BALLDONTLIE BIOGRAPHY READY:", nba_id)
+
+        return biography
+
+    except Exception as e:
+
+        print("BALLDONTLIE BIOGRAPHY ERROR:", e)
+
+        try:
+
+            return load_player_biography(
                 nba_id,
                 allow_expired=True
             )
 
-            if cached_biography is not None:
-                return cached_biography
-
         except Exception as cache_error:
 
-            print(
-                "BIOGRAPHY FALLBACK ERROR:",
-                cache_error
-            )
+            print("BIOGRAPHY CACHE ERROR:", cache_error)
 
         return None
-
-    # Save the successful API response.
-
-    try:
-
-        save_player_biography(
-            nba_id,
-            biography
-        )
-
-    except Exception as e:
-
-        print("BIOGRAPHY CACHE SAVE ERROR:", e)
-
-    return biography
-
-
 # ========================================
 # PLAYER BIRTHDATE
 # ========================================
 
-def get_player_birthdate(nba_id):
+@lru_cache(maxsize=1)
+def load_local_birthdates():
 
-    biography = get_cached_player_biography(nba_id)
+    import csv
 
-    if not biography:
-        return None
+    birthdates = {}
+    conflicts = set()
 
-    birthdate = biography.get("birthdate")
-
-    if not birthdate:
-        return None
+    path = os.path.join(
+        app.root_path,
+        "data",
+        "player_birthdates.csv"
+    )
 
     try:
 
-        return datetime.strptime(
-            str(birthdate)[:10],
-            "%Y-%m-%d"
-        ).date()
+        with open(path, "r", encoding="utf-8-sig") as file:
+
+            for row in csv.DictReader(file):
+
+                try:
+
+                    nba_id = int(row["nbaId"])
+
+                    birthday = datetime.strptime(
+                        row["birthdate"][:10],
+                        "%Y-%m-%d"
+                    ).date()
+
+                    if nba_id in birthdates:
+                        if birthdates[nba_id] != birthday:
+                            conflicts.add(nba_id)
+
+                    birthdates[nba_id] = birthday
+
+                except (ValueError, TypeError, KeyError):
+                    continue
+
+        for nba_id in conflicts:
+            birthdates.pop(nba_id, None)
+
+        print("LOCAL BIRTHDATES LOADED:", len(birthdates))
+
+    except Exception as e:
+
+        print("BIRTHDATE FILE ERROR:", e)
+
+    return birthdates
+
+@lru_cache(maxsize=1)
+def load_local_games_started():
+    import csv
+
+    mapping = {}
+    records = {}
+    conflicts = set()
+
+    try:
+        mapping_path = os.path.join(
+            app.root_path, "data", "player_id_mapping.csv"
+        )
+
+        with open(mapping_path, "r", encoding="utf-8-sig") as file:
+            for row in csv.DictReader(file):
+                try:
+                    entity = row["entity"]
+                    nba_id = int(row["nbaId"])
+
+                    if entity in mapping and mapping[entity] != nba_id:
+                        conflicts.add(entity)
+
+                    mapping[entity] = nba_id
+
+                except (ValueError, TypeError, KeyError):
+                    continue
+
+        for entity in conflicts:
+            mapping.pop(entity, None)
+
+        stats_path = os.path.join(
+            app.root_path, "data", "player_games_started.csv"
+        )
+
+        with open(stats_path, "r", encoding="utf-8-sig") as file:
+            for row in csv.DictReader(file):
+                try:
+                    nba_id = mapping.get(row["entity"])
+
+                    if nba_id is None:
+                        continue
+
+                    if row["league"] != "NBA":
+                        continue
+
+                    season = row["season"].replace("–", "-")
+                    games = int(row["games"])
+                    starts = int(row["games_started"])
+
+                    if not 0 <= starts <= games:
+                        continue
+
+                    key = (nba_id, season)
+
+                    records.setdefault(key, []).append({
+                        "GP": games,
+                        "GS": starts,
+                        "TEAM": row["teams"]
+                    })
+
+                except (ValueError, TypeError, KeyError):
+                    continue
+
+        print("LOCAL GAMES STARTED LOADED:", len(records))
+
+    except Exception as error:
+        print("GAMES STARTED FILE ERROR:", error)
+
+    return records
+
+
+def get_local_games_started(
+    nba_id, season, games_played, team, season_type
+):
+    if season_type != "Regular Season":
+        return None
+
+    try:
+        records = load_local_games_started().get(
+            (int(nba_id), season), []
+        )
+
+        matches = [
+            record["GS"]
+            for record in records
+            if record["GP"] == int(games_played)
+            and (
+                record["TEAM"] == team
+                or team == "TOT"
+            )
+        ]
+
+        if len(matches) == 1:
+            return matches[0]
 
     except (ValueError, TypeError):
+        pass
 
-        return None
+    return None
+def get_player_birthdate(nba_id):
+
+    return load_local_birthdates().get(int(nba_id))
 
 
 # ========================================
@@ -492,21 +495,7 @@ def get_player_age(nba_id, biography=None):
 
     try:
 
-        if biography is None:
-
-            birthday = get_player_birthdate(nba_id)
-
-        else:
-
-            birthdate = biography.get("birthdate")
-
-            if not birthdate:
-                return None
-
-            birthday = datetime.strptime(
-                str(birthdate)[:10],
-                "%Y-%m-%d"
-            ).date()
+        birthday = get_player_birthdate(nba_id)
 
         if birthday is None:
             return None
@@ -531,28 +520,22 @@ def get_player_age(nba_id, biography=None):
         return None
 
 
-def get_legacy_game_stats(player_name, season, season_type="Regular Season"):
-
-    nba_id = None
-
-    current_season = get_current_season()
+def get_legacy_game_stats(
+    player_name,
+    season,
+    season_type="Regular Season"
+):
 
     try:
-
-        # ========================================
-        # IDENTIFY NBA PLAYER
-        # ========================================
 
         matches = players.find_players_by_full_name(
             player_name
         )
 
         matches = [
-
-            p for p in matches
-
-            if p["full_name"].lower() == player_name.lower()
-
+            player for player in matches
+            if player["full_name"].lower()
+            == player_name.lower()
         ]
 
         if len(matches) != 1:
@@ -560,122 +543,21 @@ def get_legacy_game_stats(player_name, season, season_type="Regular Season"):
 
         nba_id = matches[0]["id"]
 
-        # ========================================
-        # CHECK SQLITE CACHE
-        # ========================================
-
         cached_games = load_game_stats(
-
             nba_id,
             season,
             season_type,
-            current_season
-
+            get_current_season(),
+            allow_expired=True
         )
 
-        if cached_games is not None:
-
-            return cached_games
-
-        # ========================================
-        # FETCH NBA GAME STATISTICS
-        # ========================================
-
-        print(
-            "FETCHING NBA GAME STATS:",
-            nba_id,
-            season,
-            season_type
-        )
-
-        game_log = nba_request(
-            playergamelog.PlayerGameLog,
-
-            player_id=nba_id,
-
-            season=season,
-
-            season_type_all_star=season_type,
-
-            timeout=30
-
-        )
-
-        games = game_log.get_data_frames()[0]
-
-        # Convert statistics into JSON-safe records.
-
-        game_records = json.loads(
-
-            games.to_json(
-                orient="records",
-                double_precision=15
-            )
-
-        )
-
-        # ========================================
-        # SAVE GAME STATISTICS
-        # ========================================
-
-        # Do not cache empty game logs.
-
-        if game_records:
-
-            try:
-
-                save_game_stats(
-                    nba_id,
-                    season,
-                    season_type,
-                    game_records
-                )
-
-            except Exception as cache_error:
-
-                print(
-                    "GAME CACHE SAVE ERROR:",
-                    cache_error
-                )
-
-        return game_records
+        return cached_games or []
 
     except Exception as e:
 
-        print("GAME STATS ERROR:", e)
-
-        # ========================================
-        # EXPIRED CACHE FALLBACK
-        # ========================================
-
-        if nba_id is not None:
-
-            try:
-
-                cached_games = load_game_stats(
-
-                    nba_id,
-                    season,
-                    season_type,
-                    current_season,
-                    allow_expired=True
-
-                )
-
-                if cached_games is not None:
-
-                    return cached_games
-
-            except Exception as cache_error:
-
-                print(
-                    "GAME CACHE FALLBACK ERROR:",
-                    cache_error
-                )
+        print("LOCAL GAME CACHE ERROR:", e)
 
         return []
-
-
 
 def get_historical_team(abbreviation, season):
 
@@ -723,12 +605,18 @@ def build_season_teams(career_seasons):
         for team in teams.get_teams()
     }
 
+    nba_teams_by_id = {
+        team["id"]: team
+        for team in teams.get_teams()
+    }
+
     season_teams = {}
 
     for row in career_seasons:
 
         season = row.get("SEASON_ID")
         abbreviation = row.get("TEAM_ABBREVIATION")
+        team_id = row.get("TEAM_ID")
 
         if not season or not abbreviation:
             continue
@@ -736,20 +624,40 @@ def build_season_teams(career_seasons):
         if abbreviation == "TOT":
             continue
 
+        try:
+            team_id = int(team_id)
+        except (TypeError, ValueError):
+            team_id = None
+
+        current_team = nba_teams.get(abbreviation)
+
+        if current_team is None and team_id:
+            current_team = nba_teams_by_id.get(team_id)
+
         historical_name = get_historical_team(
             abbreviation,
             season
         )
 
-        current_team = nba_teams.get(abbreviation)
+        if historical_name != abbreviation:
 
-        if historical_name == abbreviation and current_team:
+            team_name = historical_name
+
+        elif row.get("TEAM_NAME"):
+
+            team_name = row["TEAM_NAME"]
+
+        elif current_team:
 
             team_name = current_team["full_name"]
 
         else:
 
-            team_name = historical_name
+            team_name = abbreviation
+
+        if not team_id and current_team:
+
+            team_id = current_team["id"]
 
         logo = None
 
@@ -764,23 +672,19 @@ def build_season_teams(career_seasons):
             and team_name == current_team["full_name"]
         ):
 
-            team_id = current_team["id"]
-
             logo = (
-                f"https://cdn.nba.com/logos/nba/"
-                f"{team_id}/primary/L/logo.svg"
+                "https://cdn.nba.com/logos/nba/"
+                f"{current_team['id']}/primary/L/logo.svg"
             )
 
         team_info = {
             "abbreviation": abbreviation,
             "name": team_name,
             "logo": logo,
-            "team_id": row.get("TEAM_ID")
+            "team_id": team_id
         }
 
-        if season not in season_teams:
-
-            season_teams[season] = []
+        season_teams.setdefault(season, [])
 
         if not any(
             team["abbreviation"] == abbreviation
@@ -790,75 +694,6 @@ def build_season_teams(career_seasons):
             season_teams[season].append(team_info)
 
     return season_teams
-
-
-    for row in career_seasons:
-
-        season = row.get("SEASON_ID")
-
-        abbreviation = row.get("TEAM_ABBREVIATION")
-
-        if not season or not abbreviation:
-            continue
-
-        if abbreviation == "TOT":
-            continue
-
-        historical_name = get_historical_team(
-            abbreviation,
-            season
-        )
-
-        current_team = nba_teams.get(abbreviation)
-
-        if historical_name == abbreviation and current_team:
-
-            team_name = current_team["full_name"]
-
-        else:
-
-            team_name = historical_name
-
-        logo = None
-
-        historical_logo = row.get("HISTORICAL_LOGO")
-
-        if historical_logo:
-
-            logo = "/static/" + historical_logo
-
-        elif (
-            current_team
-            and team_name == current_team["full_name"]
-        ):
-
-            team_id = current_team["id"]
-
-            logo = (
-                f"https://cdn.nba.com/logos/nba/"
-                f"{team_id}/primary/L/logo.svg"
-            )
-
-            team_info = {
-            "abbreviation": abbreviation,
-            "name": team_name,
-            "logo": logo,
-            "team_id": row.get("TEAM_ID")
-        }
-
-        if season not in season_teams:
-
-            season_teams[season] = []
-
-        if not any(
-            team["abbreviation"] == abbreviation
-            for team in season_teams[season]
-        ):
-
-            season_teams[season].append(team_info)
-
-    return season_teams
-
 
 
 # ========================================
@@ -1209,64 +1044,17 @@ def get_cached_career_data(nba_id):
 
     nba_id = int(nba_id)
 
-    cached_data = load_career_stats(nba_id)
+    cached_data = load_career_stats(
+        nba_id,
+        allow_expired=True
+    )
 
     if cached_data is not None:
         return cached_data
 
-    try:
-
-        print("FETCHING NBA CAREER STATS:", nba_id)
-
-        career = nba_request(
-            playercareerstats.PlayerCareerStats,
-            player_id=nba_id,
-            per_mode36="Totals",
-            timeout=30
-        )
-
-        frames = {
-            "regular_seasons":
-                career.season_totals_regular_season.get_data_frame(),
-
-            "regular_career":
-                career.career_totals_regular_season.get_data_frame(),
-
-            "playoff_seasons":
-                career.season_totals_post_season.get_data_frame(),
-
-            "playoff_career":
-                career.career_totals_post_season.get_data_frame()
-        }
-
-        stats_data = {
-            key: json.loads(
-                frame.to_json(
-                    orient="split",
-                    double_precision=15
-                )
-            )
-            for key, frame in frames.items()
-        }
-
-    except Exception as e:
-
-        print("NBA CAREER API ERROR:", e)
-
-        cached_data = load_career_stats(
-            nba_id,
-            allow_expired=True
-        )
-
-        if cached_data is not None:
-            return cached_data
-
-        raise
-
-    save_career_stats(nba_id, stats_data)
-
-    return stats_data
-
+    raise LookupError(
+        "No locally cached career statistics available"
+    )
 
 # ========================================
 # PROCESS CAREER STATISTICS
@@ -1369,54 +1157,54 @@ def get_legacy_career_stats(nba_id, season_type="Regular Season"):
 # BALLDONTLIE CAREER STATISTICS INTEGRATION
 # ========================================
 
-def get_career_stats(
-    nba_id,
-    season_type="Regular Season"
-):
-
+def get_career_stats(nba_id, season_type="Regular Season"):
     from bdl_adapter import get_adapted_career_stats
 
     try:
-
-        career_seasons, career_averages = (
-            get_adapted_career_stats(
-                nba_id,
-                season_type
-            )
+        career_seasons, career_averages = get_adapted_career_stats(
+            nba_id, season_type
         )
 
+        birthday = get_player_birthdate(nba_id)
+
         for row in career_seasons:
-
             abbreviation = row["TEAM_ABBREVIATION"]
-
             historical_logo = abbreviation
 
-            if (
-                row["HISTORICAL_TEAM_NAME"]
-                == "Charlotte Bobcats"
-            ):
-
+            if row["HISTORICAL_TEAM_NAME"] == "Charlotte Bobcats":
                 historical_logo = "CHA_BOBCATS"
 
-            logo_path = (
-                f"images/historical_teams/"
-                f"{historical_logo}.png"
-            )
+            logo_path = f"images/historical_teams/{historical_logo}.png"
 
-            if os.path.isfile(
-                os.path.join(
-                    app.static_folder,
-                    logo_path
-                )
-            ):
-
+            if os.path.isfile(os.path.join(app.static_folder, logo_path)):
                 row["HISTORICAL_LOGO"] = logo_path
-
             else:
-
                 row["HISTORICAL_LOGO"] = None
 
-            row.setdefault("PLAYER_AGE", None)
+            # Season age
+            row["PLAYER_AGE"] = None
+
+            if birthday:
+                season_year = int(row["SEASON_ID"][:4])
+                reference_date = date(season_year + 1, 2, 1)
+
+                age = reference_date.year - birthday.year
+
+                if (reference_date.month, reference_date.day) < (
+                    birthday.month, birthday.day
+                ):
+                    age -= 1
+
+                row["PLAYER_AGE"] = age
+
+            # Games started
+            row["GS"] = get_local_games_started(
+                nba_id,
+                row["SEASON_ID"],
+                row.get("GP"),
+                abbreviation,
+                season_type
+            )
 
         print(
             "BALLDONTLIE CAREER READY:",
@@ -1428,20 +1216,8 @@ def get_career_stats(
         return career_seasons, career_averages
 
     except Exception as error:
-
-        print(
-            "BALLDONTLIE CAREER ERROR:",
-            error,
-            flush=True
-        )
-
-        print("USING LEGACY CAREER FALLBACK")
-
-        return get_legacy_career_stats(
-            nba_id,
-            season_type
-        )
-
+        print("BALLDONTLIE CAREER ERROR:", error, flush=True)
+        return get_legacy_career_stats(nba_id, season_type)
 # ========================================
 # BALLDONTLIE GAME LOG INTEGRATION
 # ========================================
@@ -2123,66 +1899,109 @@ def compare_stats():
 
 def get_team_roster(team_id, season):
 
+    from balldontlie_service import get_bdl_current_roster
+
     team_id = int(team_id)
     current_season = get_current_season()
 
     try:
-        cached_roster = load_team_roster(team_id, season, current_season)
-        if cached_roster is not None:
-            return cached_roster
-    except Exception as cache_error:
-        print("ROSTER CACHE READ ERROR:", cache_error)
 
-    try:
-        print("FETCHING NBA TEAM ROSTER:", team_id, season)
-        roster_data = nba_request(
-            commonteamroster.CommonTeamRoster,
-            team_id=team_id,
-            season=season,
-            timeout=20
+        cached_roster = load_team_roster(
+            team_id,
+            season,
+            current_season
         )
-        roster_frame = roster_data.get_data_frames()[0]
-        roster = []
 
-        for row in roster_frame.to_dict("records"):
-            nba_player_id = int(row["PLAYER_ID"])
-            player_name = str(row["PLAYER"]).strip()
-            roster.append({
-                "nba_id": nba_player_id,
-                "name": player_name,
-                "headshot": (
-                    "https://cdn.nba.com/headshots/nba/latest/"
-                    f"1040x760/{nba_player_id}.png"
-                )
-            })
-
-        roster.sort(key=lambda player: (
-            player["name"].split()[-1].casefold(),
-            player["name"].casefold()
-        ))
-
-        if not roster:
-            raise ValueError("NBA API returned an empty team roster")
+        if cached_roster:
+            return cached_roster
 
     except Exception as e:
-        print("NBA TEAM ROSTER ERROR:", e)
+
+        print("ROSTER CACHE READ ERROR:", e)
+
+    roster = None
+
+    if season != current_season:
+
         try:
-            cached_roster = load_team_roster(
-                team_id, season, current_season, allow_expired=True
+
+            roster_path = os.path.join(
+                app.root_path,
+                "data",
+                "historical_rosters.json"
             )
-            if cached_roster is not None:
+
+            with open(
+                roster_path,
+                "r",
+                encoding="utf-8"
+            ) as file:
+
+                historical_rosters = json.load(file)
+
+            roster = historical_rosters.get(
+                season, {}
+            ).get(str(team_id))
+
+            if roster:
+
+                print(
+                    "LOCAL HISTORICAL ROSTER:",
+                    team_id,
+                    season,
+                    len(roster)
+                )
+
+                return roster
+
+        except Exception as e:
+
+            print("LOCAL HISTORICAL ROSTER ERROR:", e)
+
+    else:
+
+        try:
+
+            roster = get_bdl_current_roster(team_id)
+
+        except Exception as e:
+
+            print("BALLDONTLIE ROSTER ERROR:", e)
+
+    if not roster:
+
+        try:
+
+            cached_roster = load_team_roster(
+                team_id,
+                season,
+                current_season,
+                allow_expired=True
+            )
+
+            if cached_roster:
                 return cached_roster
-        except Exception as cache_error:
-            print("ROSTER CACHE FALLBACK ERROR:", cache_error)
-        raise
+
+        except Exception as e:
+
+            print("ROSTER CACHE FALLBACK ERROR:", e)
+
+        raise LookupError("Team roster unavailable")
+
+    roster.sort(key=lambda player: (
+        player["name"].split()[-1].casefold(),
+        player["name"].casefold()
+    ))
 
     try:
+
         save_team_roster(team_id, season, roster)
-    except Exception as cache_error:
-        print("ROSTER CACHE SAVE ERROR:", cache_error)
+
+    except Exception as e:
+
+        print("ROSTER CACHE SAVE ERROR:", e)
 
     return roster
-
 
 # ========================================
 # TEAM ROSTER API
@@ -2816,6 +2635,46 @@ def player_profile(player_id=None, direct_nba_id=None):
             selected_season_teams = list(
                 discovered_teams.values()
             )
+                    # ========================================
+        # HISTORICAL JERSEY NUMBER
+        # ========================================
+
+        if season != current_season:
+
+            player["jersey_number"] = None
+
+            if len(selected_season_teams) == 1:
+
+                try:
+
+                    jersey_path = os.path.join(
+                        app.root_path,
+                        "data",
+                        "historical_jerseys.json"
+                    )
+
+                    with open(
+                        jersey_path,
+                        "r",
+                        encoding="utf-8"
+                    ) as file:
+
+                        jersey_data = json.load(file)
+
+                    selected_team_id = str(
+                        selected_season_teams[0]["team_id"]
+                    )
+
+                    player["jersey_number"] = (
+                        jersey_data
+                        .get(season, {})
+                        .get(selected_team_id, {})
+                        .get(str(nba_id))
+                    )
+
+                except Exception as e:
+
+                    print("JERSEY NUMBER ERROR:", e)
 
         averages = None
 

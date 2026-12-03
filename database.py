@@ -741,7 +741,7 @@ def get_cache_statistics():
 # BALLDONTLIE STATISTICS CACHE
 # ========================================
 
-BDL_CACHE_VERSION = 1
+BDL_CACHE_VERSION = 2
 
 BDL_CAREER_CACHE_TTL = 6 * 60 * 60
 

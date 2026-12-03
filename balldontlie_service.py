@@ -108,7 +108,6 @@ def get_player_games(
     season=None,
     season_type="Regular Season"
 ):
-
     if season_type not in (
         "Regular Season",
         "Playoffs"
@@ -127,17 +126,13 @@ def get_player_games(
     if season is not None:
         params["seasons[]"] = int(str(season)[:4])
 
-    records = get_all_pages(
-        "stats",
-        params
-    )
+    records = get_all_pages("stats", params)
 
-    
     stat_keys = [
         "pts", "reb", "ast", "stl", "blk",
         "fgm", "fga", "fg3m", "fg3a",
         "ftm", "fta", "oreb", "dreb",
-        "turnover", "pf"
+        "turnover", "pf", "plus_minus"
     ]
 
     valid_games = []
@@ -150,7 +145,12 @@ def get_player_games(
 
         minutes = record.get("min")
 
-        # Exclude entirely empty statistical records.
+        empty_statistics = all(
+            record.get(key) in (
+                0, None, "", "0", "0.0"
+            )
+            for key in stat_keys
+        )
 
         if minutes is None and all(
             record.get(key) is None
@@ -159,22 +159,12 @@ def get_player_games(
             excluded_empty += 1
             continue
 
-        # Identify likely DNP records.
-
         zero_minutes = str(minutes).strip() in (
-            "0", "00", "0.0", "0:00", "00:00"
+            "0", "00", "0.0", "0.00",
+            "0:00", "00:00", "00:00:00"
         )
 
-        empty_statistics = all(
-            record.get(key) in (0, None)
-            for key in stat_keys
-        )
-
-        if (
-            zero_minutes
-            and empty_statistics
-            and record.get("plus_minus") is None
-        ):
+        if zero_minutes and empty_statistics:
             excluded_dnp += 1
             continue
 
@@ -186,7 +176,6 @@ def get_player_games(
             )
 
         seen_games.add(game_id)
-
         valid_games.append(record)
 
     valid_games.sort(
@@ -203,12 +192,6 @@ def get_player_games(
     print(
         "EXCLUDED DNP RECORDS:",
         excluded_dnp,
-        flush=True
-    )
-
-    print(
-        "VALID GAME RECORDS:",
-        len(valid_games),
         flush=True
     )
 
@@ -239,8 +222,6 @@ def resolve_bdl_player_id(nba_id):
 
     nba_id = int(nba_id)
 
-    # Find the player in the NBA directory.
-
     nba_player = players.find_player_by_id(nba_id)
 
     if nba_player is None:
@@ -248,12 +229,9 @@ def resolve_bdl_player_id(nba_id):
 
     full_name = nba_player["full_name"]
 
-    # Check the existing SQLite mapping.
-
     cached_id = load_player_mapping(nba_id)
 
     if cached_id is not None:
-
         print(
             "CACHED PLAYER MATCH:",
             full_name,
@@ -261,18 +239,21 @@ def resolve_bdl_player_id(nba_id):
             "->",
             cached_id
         )
-
         return int(cached_id)
 
     print("SEARCHING BALLDONTLIE:", full_name)
-
-    # Search using the player's last name.
 
     results = search_players(
         nba_player["last_name"]
     )
 
-    target_name = normalize_bdl_name(full_name)
+    player_name_aliases = {
+        1642846: "Airious Bailey"
+    }
+
+    target_name = normalize_bdl_name(
+        player_name_aliases.get(nba_id, full_name)
+    )
 
     matches = {}
 
@@ -284,10 +265,7 @@ def resolve_bdl_player_id(nba_id):
         )
 
         if normalize_bdl_name(result_name) == target_name:
-
             matches[int(result["id"])] = result
-
-    # Never automatically select an ambiguous match.
 
     if len(matches) != 1:
 
@@ -304,8 +282,6 @@ def resolve_bdl_player_id(nba_id):
 
     bdl_id = int(matched_player["id"])
 
-    # Save the verified name match in SQLite.
-
     save_player(
         matched_player,
         nba_id=nba_id
@@ -320,7 +296,6 @@ def resolve_bdl_player_id(nba_id):
     )
 
     return bdl_id
-
 # ========================================
 # STATISTICS FORMAT CONVERSION
 # ========================================
@@ -1229,3 +1204,85 @@ def request_bdl_season_background(
         season,
         season_type
     )
+def get_bdl_current_roster(team_id):
+
+    team_id = int(team_id)
+
+    matching_teams = []
+
+    for bdl_id in get_bdl_teams():
+
+        identity = get_team_identity(bdl_id)
+
+        if identity and identity["nba_team_id"] == team_id:
+            matching_teams.append(bdl_id)
+
+    if len(matching_teams) != 1:
+        raise LookupError("Unable to match team")
+
+    bdl_team_id = matching_teams[0]
+
+    records = get_all_pages(
+        "players/active",
+        {"team_ids[]": bdl_team_id}
+    )
+
+    nba_players = {}
+
+    for player in players.get_players():
+
+        name = normalize_bdl_name(player["full_name"])
+
+        nba_players.setdefault(name, []).append(player)
+
+    aliases = {
+        "airiousbailey": "acebailey"
+    }
+
+    roster = []
+
+    for record in records:
+
+        if record.get("team", {}).get("id") != bdl_team_id:
+            continue
+
+        full_name = (
+            record["first_name"] + " " +
+            record["last_name"]
+        )
+
+        name = normalize_bdl_name(full_name)
+        name = aliases.get(name, name)
+
+        matches = nba_players.get(name, [])
+
+        if len(matches) != 1:
+
+            print("UNMATCHED ROSTER PLAYER:", full_name)
+            continue
+
+        player = matches[0]
+        nba_id = player["id"]
+
+        save_player(record, nba_id=nba_id)
+
+        roster.append({
+            "nba_id": nba_id,
+            "name": player["full_name"],
+            "headshot": (
+                "https://cdn.nba.com/headshots/nba/latest/"
+                f"1040x760/{nba_id}.png"
+            )
+        })
+
+    if not roster:
+        raise ValueError("BALLDONTLIE roster unavailable")
+
+    roster.sort(key=lambda player: (
+        player["name"].split()[-1].casefold(),
+        player["name"].casefold()
+    ))
+
+    print("BALLDONTLIE ROSTER READY:", team_id, len(roster))
+
+    return roster
